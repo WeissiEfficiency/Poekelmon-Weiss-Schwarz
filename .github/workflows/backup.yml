@@ -20,13 +20,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Daten aus Firestore sichern
         run: python3 tools/backup.py
 
       - name: Committen, falls sich etwas geändert hat
         run: |
+          if [ ! -d backups ]; then
+            echo "Kein Ordner backups/ (Daten nicht öffentlich, Backup im privaten Repo). Nichts zu committen."
+            exit 0
+          fi
           git add backups
           if git diff --cached --quiet; then
             echo "Nichts zu committen."

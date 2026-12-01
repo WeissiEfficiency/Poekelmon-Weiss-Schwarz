@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01
+
+### Behoben
+- Backup-Action im Repo der Seite schlug bei „Daten nicht öffentlich“ jeden Tag fehl, weil sie den gelöschten Ordner `backups/` committen wollte. Sie beendet sich jetzt ohne Fehler.
+- GitHub Actions nutzen `actions/checkout@v5` (Node 24) statt v4.
+
 ## 2026-11-27
 
 ### Hinzugefügt
