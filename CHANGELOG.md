@@ -3,6 +3,8 @@
 ## 2026-12-01
 
 ### Behoben
+- Spitzname löschte die Pokémon der Route: Beim Tippen eines Spitznamens wurde oft ein leeres `cells:{}` mitgeschrieben, und Firestore ersetzte damit alle Pokémon und Haken der Route. Die Haken setzte der nächste Buchstabe wieder, die Pokémon blieben weg. Leere Teilobjekte werden jetzt nicht mehr geschrieben; der Klicktest prüft das.
+- Gleichzeitiges Eintragen: Änderungen der anderen an einer Route, die man selbst gerade bearbeitet, wurden verworfen und erst beim nächsten fremden Speichern sichtbar (z. B. fehlte ein gesetzter Haken). Sie werden jetzt sofort übernommen, die eigene laufende Eingabe bleibt erhalten.
 - Backup-Action im Repo der Seite schlug bei „Daten nicht öffentlich“ jeden Tag fehl, weil sie den gelöschten Ordner `backups/` committen wollte. Sie beendet sich jetzt ohne Fehler.
 - GitHub Actions nutzen `actions/checkout@v5` (Node 24) statt v4.
 

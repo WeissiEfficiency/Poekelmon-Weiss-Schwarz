@@ -3,7 +3,7 @@
 "use strict";
 /* Versionsschutz: passt index.html nicht zu dieser Datei (Browser-Cache nach einem Deploy), einmal neu laden.
    APP_V setzt tools/bump.py zusammen mit data-v und ?v= in index.html. */
-var APP_V="202611271727";
+var APP_V="202612012154";
 var HTML_V=document.documentElement.getAttribute("data-v");
 if(HTML_V&&HTML_V!==APP_V){try{var rk="soullink-reload-"+HTML_V+"-"+APP_V;if(!sessionStorage.getItem(rk)){sessionStorage.setItem(rk,"1");location.reload();return}}catch(e){}}
 /* Spieler: Anzahl aus config.js (playerCount, 2 bis 6, Standard 3). Schlüssel p0 … p5, Namen stehen in meta.players. */
@@ -31,11 +31,14 @@ var store=null, mode="local", canWrite=true, loaded=false, routesLoaded=false;
 /* Testmodus (index.html?test=1, genutzt von tests/smoke.html): immer lokal mit eigenem Speicher, nie Firebase oder Artifact. */
 var TEST=/[?&]test=1(&|$)/.test(location.search);
 var auth=null, authUser=null, isAdmin=false, authKnown=false;   // nur im Firebase-Modus
-var pend=new Map(), busy=new Set(), metaPend=null, metaBusy=false, timers=new Map(), metaTimer=null;
+var pend=new Map(), busy=new Set(), inflight=new Map(), metaPend=null, metaBusy=false, metaInflight=null, timers=new Map(), metaTimer=null;
 var ui={filter:"all",q:"",view:"edit",showAll:false,anaGame:"all"};
 var $=function(id){return document.getElementById(id)};
 
 function el(tag,attrs,kids){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="text")e.textContent=attrs[k];else if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k]);}(kids||[]).forEach(function(c){e.appendChild(c)});return e}
+/* Leere Objekte entfernen. Wichtig für Firestore: set(…,{merge:true}) behandelt ein leeres Objekt als Wert und
+   ersetzt damit das ganze Feld, z. B. cells:{} löscht alle Pokémon und Haken einer Route. */
+function prune(o){var r={};for(var k in o){var v=o[k];if(v&&typeof v==="object"&&!Array.isArray(v)){v=prune(v);if(!Object.keys(v).length)continue}r[k]=v}return r}
 function dm(t,s){for(var k in s){var v=s[k];if(v&&typeof v==="object"&&!Array.isArray(v)){t[k]=dm(t[k]&&typeof t[k]==="object"&&!Array.isArray(t[k])?t[k]:{},v)}else t[k]=v}return t}
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
@@ -140,7 +143,7 @@ function setSync(s,t){$("sync").setAttribute("data-s",s);$("syncT").textContent=
 function makeArtifactStore(db){return {
   watchDoc:function(path,cb,err){return db.doc(path).onSnapshot(function(s){cb(s.exists?s.data():null,!!(s.metadata&&s.metadata.fromCache))},err)},
   watchCol:function(path,cb,err){return db.collection(path).onSnapshot(function(q){cb(q.docs.map(function(d){return {id:d.id,data:d.data()}}),!!(q.metadata&&q.metadata.fromCache))},err)},
-  merge:async function(path,part){try{await db.doc(path).update(part)}catch(e){var s=await db.doc(path).get();if(s.exists)throw e;await db.doc(path).set(part)}},
+  merge:async function(path,part){var s=await db.doc(path).get();await db.doc(path).set(dm(s.exists?clone(s.data()):{},clone(part)))},   // update() würde verschachtelte Felder (cells) ganz ersetzen
   set:function(path,data){return db.doc(path).set(data)},
   del:function(path){return db.doc(path).delete()}}}
 function makeFirebaseStore(fs){return {
@@ -149,6 +152,8 @@ function makeFirebaseStore(fs){return {
   merge:function(path,part){return fs.doc(path).set(part,{merge:true})},
   set:function(path,data){return fs.doc(path).set(data)},
   del:function(path){return fs.doc(path).delete()}}}
+/* Wie Firestore set(…,{merge:true}): tief mischen, aber ein leeres Objekt ersetzt das Feld ganz. */
+function fsMerge(t,s){for(var k in s){var v=s[k];if(v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length){t[k]=fsMerge(t[k]&&typeof t[k]==="object"&&!Array.isArray(t[k])?t[k]:{},v)}else t[k]=v}return t}
 function makeLocalStore(){
   var KEY=TEST?"soullink-test-data":"soullink-bw-data",data={},subs=[];
   try{data=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){data={}}
@@ -157,29 +162,30 @@ function makeLocalStore(){
   return {
     watchDoc:function(path,cb){var f=function(){cb(data[path]?clone(data[path]):null,false)};subs.push(f);setTimeout(f,0)},
     watchCol:function(path,cb){var f=function(){cb(col(path).map(function(k){return {id:k.split("/")[1],data:clone(data[k])}}),false)};subs.push(f);setTimeout(f,0)},
-    merge:function(path,part){data[path]=dm(data[path]||{},clone(part));save();return Promise.resolve()},
+    merge:function(path,part){data[path]=fsMerge(data[path]||{},clone(part));save();return Promise.resolve()},   // wie Firestore, damit der Klicktest dessen Verhalten sieht
     set:function(path,d){data[path]=clone(d);save();return Promise.resolve()},
     del:function(path){delete data[path];save();return Promise.resolve()}}}
 
 function patchRoute(id,part,delay){
-  var r=S.routes.get(id);if(!r||!canWrite)return;dm(r,clone(part));
+  part=prune(part);   // nie ein leeres Teilobjekt schreiben (siehe prune)
+  var r=S.routes.get(id);if(!r||!canWrite||!Object.keys(part).length)return;dm(r,clone(part));
   pend.set(id,dm(pend.get(id)||{},clone(part)));
   clearTimeout(timers.get(id));timers.set(id,setTimeout(function(){flush(id)},delay||450));
 }
 async function flush(id){
   if(!store||busy.has(id)||!pend.has(id))return;
-  var p=pend.get(id);pend.delete(id);busy.add(id);
+  var p=pend.get(id);pend.delete(id);busy.add(id);inflight.set(id,p);
   try{await store.merge("routes/"+id,p)}catch(e){setSync("warn","Speichern fehlgeschlagen")}
-  busy.delete(id);if(pend.has(id))flush(id);
+  busy.delete(id);inflight.delete(id);if(pend.has(id))flush(id);
 }
 function patchMeta(part){
   if(!canWrite)return;dm(S.meta,clone(part));metaPend=dm(metaPend||{},clone(part));
   clearTimeout(metaTimer);metaTimer=setTimeout(flushMeta,450);
 }
 async function flushMeta(){
-  if(!store||metaBusy||!metaPend)return;var p=metaPend;metaPend=null;metaBusy=true;
+  if(!store||metaBusy||!metaPend)return;var p=metaPend;metaPend=null;metaBusy=true;metaInflight=p;
   try{await store.merge("meta/main",p)}catch(e){setSync("warn","Speichern fehlgeschlagen")}
-  metaBusy=false;if(metaPend)flushMeta();
+  metaBusy=false;metaInflight=null;if(metaPend)flushMeta();
 }
 
 /* ---------- Routen-Zeilen ---------- */
@@ -1144,11 +1150,16 @@ function subscribe(){
   subscribed=true;tm=setTimeout(function(){if(!loaded)setSync("warn","Daten noch nicht erreichbar")},10000);
   var err=function(){setSync("warn","Verbindung getrennt")};
   store.watchDoc("meta/main",function(d,fc){
-    if(d&&!metaPend&&!metaBusy){S.meta=dm(defMeta(),clone(d));renderAll()}
+    /* Fremde Änderungen immer übernehmen, eigene noch nicht gespeicherte darüberlegen (statt das Update zu verwerfen). */
+    if(d){var m=dm(defMeta(),clone(d));if(metaInflight)dm(m,clone(metaInflight));if(metaPend)dm(m,clone(metaPend));S.meta=m;renderAll()}
     ready(fc)},err);
   store.watchCol("routes",function(docs,fc){
     var ids={};
-    docs.forEach(function(d){ids[d.id]=1;if(pend.has(d.id)||busy.has(d.id))return;S.routes.set(d.id,clone(d.data))});
+    /* Wie bei meta: Stand vom Server, darüber die eigenen Änderungen, die gerade gespeichert werden oder noch warten.
+       Früher wurde eine Route mit eigener offener Änderung übersprungen, dann fehlten danach die Einträge der anderen. */
+    docs.forEach(function(d){ids[d.id]=1;var r=clone(d.data);
+      if(inflight.has(d.id))dm(r,clone(inflight.get(d.id)));if(pend.has(d.id))dm(r,clone(pend.get(d.id)));
+      S.routes.set(d.id,r)});
     Array.from(S.routes.keys()).forEach(function(id){if(!ids[id]&&!pend.has(id))S.routes.delete(id)});
     if(!fc)routesLoaded=true;renderAll();ready(fc)},err);
   store.watchCol("history",function(docs){S.history=docs.map(function(d){return {id:d.id,data:clone(d.data)}});renderAna()},err);

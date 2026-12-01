@@ -133,7 +133,7 @@ GitHub Pages schickt `Cache-Control: max-age=600`. Damit ein Browser nach einem 
 
 ## Schreiben
 
-`patchRoute()` und `patchMeta()` sammeln Änderungen und schreiben nach 450 ms als Teil-Update (Merge). Während ein Schreibvorgang läuft, werden eingehende Snapshots für dieses Dokument ignoriert, damit Eingaben nicht überschrieben werden. Gleichzeitiges Bearbeiten verschiedener Felder durch mehrere Spieler funktioniert; beim selben Feld gewinnt der letzte.
+`patchRoute()` und `patchMeta()` sammeln Änderungen und schreiben nach 450 ms als Teil-Update (Merge). `patchRoute()` entfernt vorher leere Teilobjekte (`prune()`): Firestore `set(…,{merge:true})` behandelt ein leeres Objekt als Wert und ersetzt damit das ganze Feld, `cells:{}` würde alle Pokémon und Haken der Route löschen. Der lokale Speicher mischt genauso (`fsMerge()`), damit der Klicktest das sieht. Eingehende Snapshots werden immer übernommen; darüber legt die Seite die eigenen Änderungen, die gerade gespeichert werden (`inflight`, `metaInflight`) oder noch warten (`pend`, `metaPend`), damit Eingaben nicht überschrieben werden und Änderungen der anderen trotzdem ankommen. Gleichzeitiges Bearbeiten verschiedener Felder durch mehrere Spieler funktioniert; beim selben Feld gewinnt der letzte. Im Artifact-Modus liest `merge()` das Dokument, mischt tief und schreibt es ganz (dort ersetzt `update()` verschachtelte Felder).
 
 ## Pokémon-Suche
 

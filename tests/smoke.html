@@ -58,6 +58,18 @@ async function run(){
   ok(await waitFor(function(){return row("r01").getAttribute("data-st")==="alive"}),"Route 1 lebt");
   ok(!cell("r01",0).querySelector(".spi").hidden,"Sprite neben dem Pokémon");
   ok(!!cell("r01",0).querySelector(".tyl .ty"),"Typ neben dem Pokémon");
+
+  step="Spitzname";
+  /* Früher schrieb der Spitzname ein leeres cells:{} mit, Firestore löschte damit alle Pokémon und Haken der Route. */
+  await sleep(600);
+  type($('article.row[data-id="r01"] [data-f="rnick"]'),"Hotdog");
+  await sleep(700);
+  var saved={};try{saved=JSON.parse(localStorage.getItem("soullink-test-data")||"{}")["routes/r01"]||{}}catch(e){}
+  var sc=saved.cells||{};
+  ok(saved.nick==="Hotdog","Spitzname gespeichert");
+  ok(Object.keys(sc).length===np&&Object.keys(sc).every(function(k,i){return sc[k].sp===MONS[i]}),"Pokémon bleiben nach dem Spitznamen gespeichert");
+  ok(Object.keys(sc).every(function(k){return sc[k].st==="alive"}),"Haken (lebt) bleiben nach dem Spitznamen gespeichert");
+  step="Fangen";
   ok(!!await waitFor(function(){return row("r02")}),"nächste Route erscheint");
 
   step="Team";
