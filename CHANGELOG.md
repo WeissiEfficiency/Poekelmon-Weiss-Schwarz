@@ -3,7 +3,7 @@
 ## 2026-12-04
 
 ### Hinzugefügt
-- Fang-Animation: Sobald alle Spieler ihr Pokémon einer Route eingetragen haben (Link komplett lebendig), laufen die eingetragenen Pokémon in die Route, ein Pokéball fliegt rein und saugt sie ein, wackelt dreimal und rastet mit Sternen und „Gefangen!“ ein; danach fliegen die Pokémon in ihre Bilder (Lovecraft: „Gebunden …“). Erscheint auf allen Geräten, nicht beim ersten Laden, nicht beim Wiederbeleben, nicht bei „Bewegung reduzieren“.
+- Fang-Animation: Sobald alle Spieler ihr Pokémon einer Route eingetragen haben (Link komplett lebendig), taucht über der Route ein Pokéball auf, wackelt dreimal und rastet mit Sternen und „Gefangen!“ ein; danach kommen die eingetragenen Pokémon heraus und fliegen in ihre Bilder (Lovecraft: „Gebunden …“). Erscheint auf allen Geräten, nicht beim ersten Laden, nicht beim Wiederbeleben, nicht bei „Bewegung reduzieren“.
 - Wanderer: Pokémon aus dem Team (ohne Team aus lebenden Links) laufen ab und zu als animierte Schwarz/Weiß-Sprites am unteren Rand durchs Bild. Klick hält eines an und zeigt Spitzname, Pokémon, Spieler und Route. Knopf „Wanderer aus“ unten auf der Seite (pro Gerät); bei „Bewegung reduzieren“ läuft nichts.
 - Shiny-Chance: Jedes angezeigte Pokémon ist wie in Gen 5 mit 1 zu 8192 schillernd, mit Glanz und Hinweis „Shiny gesichtet!“. Das Gerät zählt mit.
 - Konami-Code (↑↑↓↓←→←→BA): eine Minute lang ist jedes Pokémon shiny, und eines läuft sofort los.

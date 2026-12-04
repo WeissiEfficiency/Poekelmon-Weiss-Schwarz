@@ -3,7 +3,7 @@
 "use strict";
 /* Versionsschutz: passt index.html nicht zu dieser Datei (Browser-Cache nach einem Deploy), einmal neu laden.
    APP_V setzt tools/bump.py zusammen mit data-v und ?v= in index.html. */
-var APP_V="202612042318";
+var APP_V="202612042323";
 var HTML_V=document.documentElement.getAttribute("data-v");
 if(HTML_V&&HTML_V!==APP_V){try{var rk="soullink-reload-"+HTML_V+"-"+APP_V;if(!sessionStorage.getItem(rk)){sessionStorage.setItem(rk,"1");location.reload();return}}catch(e){}}
 /* Spieler: Anzahl aus config.js (playerCount, 2 bis 6, Standard 3). Schlüssel p0 … p5, Namen stehen in meta.players. */
@@ -343,12 +343,12 @@ function renderList(){
 }
 
 /* ---------- Fang-Animation ----------
-   Wird ein Link komplett lebendig (alle haben ihr Pokémon eingetragen, egal auf welchem Gerät), laufen die eingetragenen
-   Pokémon von links in die Route, ein Pokéball fliegt rein, saugt sie ein, wackelt dreimal und rastet ein. Danach
-   fliegen sie in ihre Bilder in den Zellen. Ohne eingetragene Pokémon nur der Ball. Nur beim Wechsel von offen/teilweise
-   zu lebendig, also nicht beim ersten Laden und nicht beim Wiederbeleben eines toten Links. Nur Anzeige, nichts wird
-   gespeichert. Zeiten: CSS (.cfx, Ball) startet um --d später, die Pokémon (.cfxp) laufen per Web Animations. */
-var lastSt=new Map();
+   Wird ein Link komplett lebendig (alle haben ihr Pokémon eingetragen, egal auf welchem Gerät), taucht über der Route
+   ein Pokéball auf, wackelt dreimal und rastet mit Sternen ein. Danach kommen die eingetragenen Pokémon heraus und
+   fliegen in ihre Bilder in den Zellen (bis dahin sind die Bilder versteckt). Nur beim Wechsel von offen/teilweise zu
+   lebendig, also nicht beim ersten Laden und nicht beim Wiederbeleben eines toten Links. Nur Anzeige, nichts wird
+   gespeichert. Ball-Zeiten in css/style.css (.cfx), Flug per Web Animations ab CATCH_FLY ms. */
+var lastSt=new Map(), CATCH_FLY=2150;
 function catchCheck(id,st,row){
   var prev=lastSt.get(id);lastSt.set(id,st);
   if(routesLoaded&&st==="alive"&&(prev==="open"||prev==="part")&&!row.hidden)catchFx(row);
@@ -360,32 +360,22 @@ function catchFx(row){
   var rr=row.getBoundingClientRect(),cr=row.querySelector(".cells").getBoundingClientRect();
   var cx=Math.round(cr.left-rr.left+cr.width/2),cy=Math.round(cr.top-rr.top+cr.height/2);
   var mons=[];IDX.forEach(function(i){var dx=dexOf(cellOf(r,i).sp);if(dx)mons.push({i:i,dx:dx,sh:isShiny(shinyKey(id,i,dx))})});
-  var n=mons.length,D=n?1300:0;   // so lange laufen die Pokémon, bevor der Ball kommt
+  var n=mons.length;
   var stars=[0,60,120,180,240,300].map(function(a){var s=el("span",{class:"cst",text:"✦"});s.style.setProperty("--a",a+"deg");return s});
   var fx=el("div",{class:"cfx","aria-hidden":"true"},[el("div",{class:"cthr"},[el("div",{class:"cball"})]),el("b",{class:"ctxt",text:tt("caught")})].concat(stars));
   var lay=el("div",{class:"cfxp","aria-hidden":"true"});
   [fx,lay].forEach(function(x){x.style.left=cx+"px";x.style.top=cy+"px";row.appendChild(x)});
-  fx.style.setProperty("--d",D/1000+"s");if(n)fx.style.setProperty("--tx","190px");   // mit Pokémon kommt der Ball von rechts
   if(n)row.classList.add("catching");   // echte Bilder verstecken, bis die Pokémon reingeflogen sind
-  var x0=-cx-70,flyAt=D+2500;
   mons.forEach(function(m,k){
-    var ox=Math.round((k-(n-1)/2)*58);
-    var img=el("img",{alt:"",class:m.sh?"shiny":"",src:walkUrl(m.dx,m.sh)});
-    img.onerror=function(){img.onerror=null;img.src=spriteUrl(m.dx,m.sh)};
-    var w=el("div",{class:"cwk"},[el("span",{class:"bod"},[img])]);lay.appendChild(w);
-    var at="translate("+ox+"px,0)";
-    w.animate([{transform:"translate("+x0+"px,0)"},{transform:at}],{duration:1000,delay:k*120,easing:"cubic-bezier(.2,.6,.4,1)",fill:"both"});
-    w.animate([{transform:at+" scale(1)",filter:"brightness(1)",opacity:1},{transform:at+" scale(1)",filter:"brightness(4)",opacity:1,offset:.35},
-      {transform:"translate(0,0) scale(.05)",filter:"brightness(4)",opacity:0}],{duration:350,delay:D+480,easing:"ease-in",fill:"forwards"});
     var spi=row.querySelector('.cell[data-p="'+m.i+'"] .spi'),sr=spi.getBoundingClientRect();
     var tx=Math.round(sr.left-rr.left+sr.width/2-cx),ty=Math.round(sr.top-rr.top+sr.height/2-cy);
     var f=el("img",{alt:"",class:"cfly"+(m.sh?" shiny":""),src:spriteUrl(m.dx,m.sh)});lay.appendChild(f);
     f.animate([{transform:"translate(0,0) scale(.1)",opacity:0},{transform:"translate(0,0) scale(.3)",opacity:1,offset:.1},
       {transform:"translate("+Math.round(tx/2)+"px,"+Math.round(Math.min(ty,0)/2-50)+"px) scale(.8)",offset:.55},
-      {transform:"translate("+tx+"px,"+ty+"px) scale(1)",opacity:1}],{duration:650,delay:flyAt+k*140,easing:"ease-in-out",fill:"both"});
+      {transform:"translate("+tx+"px,"+ty+"px) scale(1)",opacity:1}],{duration:650,delay:CATCH_FLY+k*140,easing:"ease-in-out",fill:"both"});
   });
-  setTimeout(function(){row.classList.remove("catching");lay.remove()},n?flyAt+(n-1)*140+700:0);
-  setTimeout(function(){fx.remove()},D+3200);
+  setTimeout(function(){row.classList.remove("catching");lay.remove()},n?CATCH_FLY+(n-1)*140+700:0);
+  setTimeout(function(){fx.remove()},2900);
 }
 
 /* ---------- Gesamtliste ---------- */
