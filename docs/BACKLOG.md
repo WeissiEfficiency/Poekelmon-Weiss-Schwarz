@@ -31,6 +31,8 @@ Seite ist fertig und läuft auf GitHub Pages mit Firebase (Firestore, Regeln aus
 | T-020 | Schwächen-Karte: Gegner-Pokémon oder Typen wählen, Angriffstypen, Gefahren und passende Pokémon des Teams, Typentabelle je Generation | mittel | erledigt | M2 |
 | T-021 | Team (bis 6 Links) mit Leiste, Sprites und Typen in den Routen, Hinweis bei gleichem Primärtyp im Team | mittel | erledigt | M2 |
 | T-022 | Auswertung nach Spiel filtern, „Verpasst“ pro Spieler, „Gestoppt vor“ (Level-Cap, an dem Runs enden) | mittel | erledigt | M2 |
+| T-023 | Easter Eggs Start-Paket: Wanderer (Team läuft am unteren Rand), Shiny-Chance 1/8192, Konami-Code | niedrig | erledigt | M2 |
+| T-024 | Weitere Easter Eggs: Geister im Friedhof, wilde Begegnung im Gras, Kerze mit F, Meilensteine (100. Tod, Run 50), Termine (Halloween, Dezember, Pokémon Day), Pokéball zehnmal antippen (auch als Handy-Ersatz für den Konami-Code) | niedrig | Idee | M2 |
 | T-009 | Google-E-Mails der Mitspieler unter „Schreibrechte“ eintragen | hoch | erledigt | M1 |
 
 ## Erledigt

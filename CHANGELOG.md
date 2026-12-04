@@ -2,6 +2,11 @@
 
 ## 2026-12-04
 
+### Hinzugefügt
+- Wanderer: Pokémon aus dem Team (ohne Team aus lebenden Links) laufen ab und zu als animierte Schwarz/Weiß-Sprites am unteren Rand durchs Bild. Klick hält eines an und zeigt Spitzname, Pokémon, Spieler und Route. Knopf „Wanderer aus“ unten auf der Seite (pro Gerät); bei „Bewegung reduzieren“ läuft nichts.
+- Shiny-Chance: Jedes angezeigte Pokémon ist wie in Gen 5 mit 1 zu 8192 schillernd, mit Glanz und Hinweis „Shiny gesichtet!“. Das Gerät zählt mit.
+- Konami-Code (↑↑↓↓←→←→BA): eine Minute lang ist jedes Pokémon shiny, und eines läuft sofort los.
+
 ### Behoben
 - Tod eintragen (✕ oder „Tod bei“) setzt nicht mehr automatisch „Encounter getötet von“. Encounter zählt nur noch, wenn er im Auswahlfeld gewählt wird.
 

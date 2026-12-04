@@ -3,7 +3,7 @@
 "use strict";
 /* Versionsschutz: passt index.html nicht zu dieser Datei (Browser-Cache nach einem Deploy), einmal neu laden.
    APP_V setzt tools/bump.py zusammen mit data-v und ?v= in index.html. */
-var APP_V="202612041937";
+var APP_V="202612042034";
 var HTML_V=document.documentElement.getAttribute("data-v");
 if(HTML_V&&HTML_V!==APP_V){try{var rk="soullink-reload-"+HTML_V+"-"+APP_V;if(!sessionStorage.getItem(rk)){sessionStorage.setItem(rk,"1");location.reload();return}}catch(e){}}
 /* Spieler: Anzahl aus config.js (playerCount, 2 bis 6, Standard 3). Schlüssel p0 … p5, Namen stehen in meta.players. */
@@ -90,7 +90,17 @@ var SPRITE_URL="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites
 var SPRITE_URL_NEW="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/";
 function dexOf(name){var n=norm(name||"");if(!n)return 0;var i=NORM.indexOf(n);if(i>-1)return i+1;   // Regionalformen (z. B. Alola-Vulpix) zählen als Grundform
   var f=FORMS.filter(function(x){return x.n1===n||x.n2===n})[0];return f?f.dex:0}
-function spriteUrl(d){return (d<=649?SPRITE_URL:SPRITE_URL_NEW)+d+".png"}   // Schwarz/Weiß bis #649, danach Standard-Sprites
+function spriteUrl(d,shiny){return (d<=649?SPRITE_URL:SPRITE_URL_NEW)+(shiny?"shiny/":"")+d+".png"}   // Schwarz/Weiß bis #649, danach Standard-Sprites
+function walkUrl(d,shiny){return d<=649?SPRITE_URL+"animated/"+(shiny?"shiny/":"")+d+".gif":spriteUrl(d,shiny)}   // animiert gibt es nur bis #649
+/* Shiny: Wie in Gen 5 ist jedes angezeigte Pokémon mit 1 zu 8192 schillernd. Gewürfelt wird einmal pro Seitenaufruf
+   und Route/Spieler/Pokémon (Schlüssel aus shinyKey), damit nichts flackert und Zelle, Team-Karte und Wanderer gleich
+   aussehen. Der Konami-Code (allShiny, siehe Easter Eggs) macht eine Minute lang alles shiny, ohne neu zu würfeln. */
+var SHINY_ODDS=8192, shinyRoll={}, allShiny=false;
+function shinyKey(id,i,dx){return id+"|"+i+"|"+dx}
+function isShiny(key){
+  if(allShiny)return true;
+  if(!(key in shinyRoll)){shinyRoll[key]=Math.random()*SHINY_ODDS<1;if(shinyRoll[key])setTimeout(function(){shinySeen(key)},0)}
+  return shinyRoll[key]}
 function famOf(d){return EVO&&d?EVO[d-1]:0}
 function osa(a,b){var m=a.length,n=b.length;if(!m)return n;if(!n)return m;var d=[];for(var i=0;i<=m;i++){d[i]=[i]}for(var j=1;j<=n;j++)d[0][j]=j;
   for(i=1;i<=m;i++)for(j=1;j<=n;j++){var c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);
@@ -264,7 +274,8 @@ function earlierCatch(i,fam,id){var r0=S.routes.get(id),o0=r0?r0.order||0:0,hit=
   return hit}
 function cellExtras(c,r,id,i,d){
   var dx=dexOf(d.sp),img=c.querySelector(".spi"),ty=c.querySelector(".tyl");
-  if(dx){var u=spriteUrl(dx);if(img.getAttribute("src")!==u)img.src=u;img.hidden=false}else{img.hidden=true;img.removeAttribute("src")}
+  var sh=!!dx&&d.st!=="dead"&&d.st!=="miss"&&isShiny(shinyKey(id,i,dx));img.classList.toggle("shiny",sh);
+  if(dx){var u=spriteUrl(dx,sh);if(img.getAttribute("src")!==u)img.src=u;img.hidden=false}else{img.hidden=true;img.removeAttribute("src")}
   ty.textContent="";
   var tys=dx?typesOfName(d.sp)||[]:[];if(tys.length)ty.appendChild(tyList(tys,true));
   var hit=dx&&d.st!=="miss"?earlierCatch(i,famOf(dx),id):null;
@@ -283,7 +294,8 @@ function renderTeam(){
   ids.forEach(function(id){var r=S.routes.get(id),nm=nickOf(r)||r.name||"";
     var card=el("div",{class:"card tm"},[el("div",{class:"tmh"},[el("b",{text:nm}),el("small",{text:nickOf(r)?r.name||"":""})])]);
     IDX.forEach(function(i){var d=cellOf(r,i),dx=dexOf(d.sp),line=el("div",{class:"tmp","data-p":String(i)});
-      line.appendChild(dx?el("img",{class:"spi",alt:"",src:spriteUrl(dx),loading:"lazy"}):el("span",{class:"spi spx",text:MARK[i]}));
+      var sh=!!dx&&isShiny(shinyKey(id,i,dx));
+      line.appendChild(dx?el("img",{class:"spi"+(sh?" shiny":""),alt:"",src:spriteUrl(dx,sh),loading:"lazy"}):el("span",{class:"spi spx",text:MARK[i]}));
       var tx=typesOfName(d.sp)||[];
       line.appendChild(el("div",null,[el("span",{class:"tmn",text:d.sp||pname(i)}),tx.length?tyList(tx,true):el("small",{text:d.sp?"":"Pokémon nicht eingetragen"})]));
       if(bad[i+"|"+nm])line.setAttribute("data-clash","1");
@@ -1139,6 +1151,76 @@ function setTheme(t,save){
 }
 $("themeSeg").addEventListener("click",function(e){var b=e.target.closest("button");if(b&&themeChoiceAllowed())setTheme(b.getAttribute("data-t"),true)});
 setTheme(themeName(),false);
+
+/* ---------- Easter Eggs: Hinweis, Shiny, Wanderer, Konami-Code ----------
+   Alles nur Anzeige auf diesem Gerät: nichts davon wird in die Datenbank geschrieben, läuft also im Firebase-,
+   Artifact- und Lokal-Modus gleich. Zähler und Schalter liegen in localStorage. */
+var SHINY_KEY=TEST?"soullink-test-shinies":"soullink-shinies", WALK_KEY=TEST?"soullink-test-walk":"soullink-walk";
+var toastEl=null, toastT=null;
+function toast(msg){
+  if(!toastEl){toastEl=el("div",{class:"toast",role:"status","aria-live":"polite"});document.body.appendChild(toastEl)}
+  toastEl.textContent=msg;toastEl.hidden=false;toastEl.classList.remove("show");void toastEl.offsetWidth;toastEl.classList.add("show");
+  clearTimeout(toastT);toastT=setTimeout(function(){toastEl.hidden=true},6000)}
+function shinyLabel(key){var k=key.split("|"),r=S.routes.get(k[0])||{},i=+k[1],sp=cellOf(r,i).sp||POKE[+k[2]-1]||"Pokémon";
+  return sp+" von "+pname(i)+(r.name?" ("+r.name+")":"")}
+function shinySeen(key){
+  var n=0;try{n=(parseInt(localStorage.getItem(SHINY_KEY),10)||0)+1;localStorage.setItem(SHINY_KEY,String(n))}catch(e){}
+  toast("✦ Shiny gesichtet! "+shinyLabel(key)+(n>1?" · Shiny Nr. "+n+" auf diesem Gerät":""))}
+function reducedMotion(){try{return matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){return false}}
+
+/* Wanderer: Pokémon aus dem Team (ohne Team: aus komplett lebenden Links) laufen ab und zu am unteren Rand durchs
+   Bild, höchstens zwei gleichzeitig. Klick hält eines kurz an und zeigt Spitzname, Pokémon, Spieler und Route.
+   Aus bei „Bewegung reduzieren“, in einem Tab im Hintergrund, beim Verschieben von Bereichen und per Knopf #walkBtn. */
+var walkBox=el("div",{id:"walkers","aria-hidden":"true"}), walkTimer=null;
+document.body.appendChild(walkBox);
+function walkOn(){try{return localStorage.getItem(WALK_KEY)!=="off"}catch(e){return true}}
+function walkPool(){
+  var ids=teamIds();
+  if(!ids.length)ids=sorted().filter(function(e){return status(e[1])==="alive"}).map(function(e){return e[0]});
+  var out=[];
+  ids.forEach(function(id){var r=S.routes.get(id);IDX.forEach(function(i){var dx=dexOf(cellOf(r,i).sp);if(dx)out.push({id:id,i:i,dx:dx})})});
+  return out}
+function walkSchedule(ms){clearTimeout(walkTimer);walkTimer=setTimeout(function(){walkSpawn(false)},ms)}
+function walkSpawn(now){
+  if(!now)walkSchedule(TEST?1500:18000+Math.random()*27000);
+  if(!walkOn()||reducedMotion()||document.hidden||document.body.classList.contains("sorting")||walkBox.children.length>=(now?3:2))return;
+  var pool=walkPool();if(!pool.length)return;
+  var p=pool[Math.floor(Math.random()*pool.length)],r=S.routes.get(p.id),sh=isShiny(shinyKey(p.id,p.i,p.dx));
+  var other=walkBox.querySelector(".walker");   // zweiter läuft dem ersten entgegen, sonst kleben sie aneinander
+  var right=other?!other.classList.contains("r"):Math.random()<0.5,W0=innerWidth,img=el("img",{alt:"",class:sh?"shiny":"",src:walkUrl(p.dx,sh)});
+  img.onerror=function(){img.onerror=null;img.src=spriteUrl(p.dx,sh)};   // kein animiertes Sprite: Standbild
+  var nick=nickOf(r),bub=el("span",{class:"wb",hidden:""});
+  bub.textContent=(nick?nick+" – ":"")+(cellOf(r,p.i).sp||"Pokémon")+" von "+pname(p.i)+(r.name?", "+r.name:"");
+  var w=el("div",{class:"walker"+(right?" r":""),"data-p":String(p.i)},[bub,el("span",{class:"bod"},[img])]);
+  walkBox.appendChild(w);
+  var x0=right?-120:W0+20,x1=right?W0+20:-120;
+  var anim=w.animate([{transform:"translateX("+x0+"px)"},{transform:"translateX("+x1+"px)"}],{duration:Math.max(8000,(W0+140)/80*1000),easing:"linear"});
+  anim.onfinish=function(){w.remove()};
+  var t=null;
+  w.addEventListener("click",function(){bub.hidden=false;w.classList.add("stop");anim.pause();clearTimeout(t);
+    t=setTimeout(function(){bub.hidden=true;w.classList.remove("stop");if(w.isConnected)anim.play()},3000)});
+}
+function walkBtn(){var on=walkOn(),b=$("walkBtn");b.textContent=on?"Wanderer aus":"Wanderer an";b.setAttribute("aria-pressed",String(!on));b.hidden=reducedMotion()}
+$("walkBtn").addEventListener("click",function(){
+  var on=!walkOn();try{if(on)localStorage.removeItem(WALK_KEY);else localStorage.setItem(WALK_KEY,"off")}catch(e){}
+  if(!on)walkBox.textContent="";else walkSpawn(true);
+  walkBtn()});
+walkBtn();
+walkSchedule(TEST?800:6000);
+
+/* Konami-Code (↑↑↓↓←→←→BA): eine Minute lang ist jedes Pokémon shiny, dazu läuft sofort eines los. Nicht in Eingabefeldern. */
+var KONAMI=["arrowup","arrowup","arrowdown","arrowdown","arrowleft","arrowright","arrowleft","arrowright","b","a"], kPos=0, konamiT=null;
+document.addEventListener("keydown",function(e){
+  var t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName||"")))return;
+  var k=(e.key||"").toLowerCase();
+  if(k===KONAMI[kPos])kPos++;else kPos=k==="arrowup"?(kPos===2?2:1):0;   // ↑↑↑ zählt wie ↑↑
+  if(kPos===KONAMI.length){kPos=0;konami()}
+});
+function konami(){
+  allShiny=true;document.documentElement.classList.add("konami");renderAll();
+  toast("↑↑↓↓←→←→BA ✦ Eine Minute lang schillert alles!");walkSpawn(true);
+  clearTimeout(konamiT);konamiT=setTimeout(function(){allShiny=false;document.documentElement.classList.remove("konami");renderAll()},60000);
+}
 
 /* ---------- Start ---------- */
 function loadScript(src){return new Promise(function(res,rej){var s=document.createElement("script");s.src=src;s.onload=res;s.onerror=function(){rej(new Error("Script "+src))};document.head.appendChild(s)})}
