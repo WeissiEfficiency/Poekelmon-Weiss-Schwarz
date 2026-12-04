@@ -3,7 +3,7 @@
 "use strict";
 /* Versionsschutz: passt index.html nicht zu dieser Datei (Browser-Cache nach einem Deploy), einmal neu laden.
    APP_V setzt tools/bump.py zusammen mit data-v und ?v= in index.html. */
-var APP_V="202612042034";
+var APP_V="202612042318";
 var HTML_V=document.documentElement.getAttribute("data-v");
 if(HTML_V&&HTML_V!==APP_V){try{var rk="soullink-reload-"+HTML_V+"-"+APP_V;if(!sessionStorage.getItem(rk)){sessionStorage.setItem(rk,"1");location.reload();return}}catch(e){}}
 /* Spieler: Anzahl aus config.js (playerCount, 2 bis 6, Standard 3). Schlüssel p0 … p5, Namen stehen in meta.players. */
@@ -55,9 +55,9 @@ var STL={alive:"Lebendig ♡",dead:"Tot (×_×)",miss:"Verpasst",part:"Teilweise
    Farben und Formen stehen in css/style.css unter :root[data-theme=…]; hier nur die Sprüche. */
 var THEMES=["pokedex","pastell","lovecraft"], DEFAULT_THEME="pokedex";
 var THEME_TXT={
-  pokedex:{tag:"{R} · Soul Link · "+NP+" Trainer",run:"Run läuft. Viel Erfolg, Trainer!",won:"Glückwunsch! Ihr habt die Liga bezwungen!",lost:"… alle Pokémon kampfunfähig.",grave:"Noch kein Link gestorben."},
-  pastell:{tag:"{R}-Run zu "+NUMW+" (◕‿◕)♡",run:"Run läuft (๑•̀ㅂ•́)و✧",won:"Run gewonnen ✧*。٩(ˊᗜˋ*)و✧*。",lost:"(×_×)",grave:"Noch kein Link gestorben. (◕‿◕)"},
-  lovecraft:{tag:NUMC+" Seelen, ein Bund – und etwas, das unter {R} schläft",run:"Der Run währt fort. Etwas beobachtet euch aus der Tiefe.",won:"Bezwungen … vorerst. Die Sterne stehen noch nicht richtig.",lost:"– verschlungen von namenlosem Grauen.",grave:"Noch ruht kein Link in der Tiefe."}};
+  pokedex:{tag:"{R} · Soul Link · "+NP+" Trainer",run:"Run läuft. Viel Erfolg, Trainer!",won:"Glückwunsch! Ihr habt die Liga bezwungen!",lost:"… alle Pokémon kampfunfähig.",grave:"Noch kein Link gestorben.",caught:"Gefangen!"},
+  pastell:{tag:"{R}-Run zu "+NUMW+" (◕‿◕)♡",run:"Run läuft (๑•̀ㅂ•́)و✧",won:"Run gewonnen ✧*。٩(ˊᗜˋ*)و✧*。",lost:"(×_×)",grave:"Noch kein Link gestorben. (◕‿◕)",caught:"Gefangen! ♡"},
+  lovecraft:{tag:NUMC+" Seelen, ein Bund – und etwas, das unter {R} schläft",run:"Der Run währt fort. Etwas beobachtet euch aus der Tiefe.",won:"Bezwungen … vorerst. Die Sterne stehen noch nicht richtig.",lost:"– verschlungen von namenlosem Grauen.",grave:"Noch ruht kein Link in der Tiefe.",caught:"Gebunden …"}};
 function themeName(){var t=document.documentElement.getAttribute("data-theme");return THEMES.indexOf(t)>-1?t:DEFAULT_THEME}
 function tt(k){return THEME_TXT[themeName()][k].replace("{R}",GAME().region)}
 var STC={alive:"Lebendig",dead:"Tot",miss:"Verpasst",part:"Teilweise",open:"Offen"};
@@ -328,6 +328,7 @@ function renderList(){
     var vis=matches(e[1],status(e[1]));
     if(vis&&!e[1].custom&&(e[1].order||0)>lim){later++;if(rev)vis=false}
     row.hidden=!vis;if(vis)shown++;
+    catchCheck(id,status(e[1]),row);
     if(listEl.children[pos]!==row)listEl.insertBefore(row,listEl.children[pos]||null);
     pos++;
   });
@@ -339,6 +340,52 @@ function renderList(){
   var mb=$("moreBtn"),useful=later>0&&ui.filter==="all"&&!ui.q.trim();mb.hidden=!useful;
   if(useful)mb.textContent=ui.showAll?"Nur bisherige Routen zeigen":"Alle Routen zeigen ("+later+" weitere)";
   mb.setAttribute("aria-expanded",String(ui.showAll));
+}
+
+/* ---------- Fang-Animation ----------
+   Wird ein Link komplett lebendig (alle haben ihr Pokémon eingetragen, egal auf welchem Gerät), laufen die eingetragenen
+   Pokémon von links in die Route, ein Pokéball fliegt rein, saugt sie ein, wackelt dreimal und rastet ein. Danach
+   fliegen sie in ihre Bilder in den Zellen. Ohne eingetragene Pokémon nur der Ball. Nur beim Wechsel von offen/teilweise
+   zu lebendig, also nicht beim ersten Laden und nicht beim Wiederbeleben eines toten Links. Nur Anzeige, nichts wird
+   gespeichert. Zeiten: CSS (.cfx, Ball) startet um --d später, die Pokémon (.cfxp) laufen per Web Animations. */
+var lastSt=new Map();
+function catchCheck(id,st,row){
+  var prev=lastSt.get(id);lastSt.set(id,st);
+  if(routesLoaded&&st==="alive"&&(prev==="open"||prev==="part")&&!row.hidden)catchFx(row);
+}
+function catchFx(row){
+  if(reducedMotion())return;
+  var id=row.getAttribute("data-id"),r=S.routes.get(id);if(!r)return;
+  row.querySelectorAll(".cfx,.cfxp").forEach(function(x){x.remove()});
+  var rr=row.getBoundingClientRect(),cr=row.querySelector(".cells").getBoundingClientRect();
+  var cx=Math.round(cr.left-rr.left+cr.width/2),cy=Math.round(cr.top-rr.top+cr.height/2);
+  var mons=[];IDX.forEach(function(i){var dx=dexOf(cellOf(r,i).sp);if(dx)mons.push({i:i,dx:dx,sh:isShiny(shinyKey(id,i,dx))})});
+  var n=mons.length,D=n?1300:0;   // so lange laufen die Pokémon, bevor der Ball kommt
+  var stars=[0,60,120,180,240,300].map(function(a){var s=el("span",{class:"cst",text:"✦"});s.style.setProperty("--a",a+"deg");return s});
+  var fx=el("div",{class:"cfx","aria-hidden":"true"},[el("div",{class:"cthr"},[el("div",{class:"cball"})]),el("b",{class:"ctxt",text:tt("caught")})].concat(stars));
+  var lay=el("div",{class:"cfxp","aria-hidden":"true"});
+  [fx,lay].forEach(function(x){x.style.left=cx+"px";x.style.top=cy+"px";row.appendChild(x)});
+  fx.style.setProperty("--d",D/1000+"s");if(n)fx.style.setProperty("--tx","190px");   // mit Pokémon kommt der Ball von rechts
+  if(n)row.classList.add("catching");   // echte Bilder verstecken, bis die Pokémon reingeflogen sind
+  var x0=-cx-70,flyAt=D+2500;
+  mons.forEach(function(m,k){
+    var ox=Math.round((k-(n-1)/2)*58);
+    var img=el("img",{alt:"",class:m.sh?"shiny":"",src:walkUrl(m.dx,m.sh)});
+    img.onerror=function(){img.onerror=null;img.src=spriteUrl(m.dx,m.sh)};
+    var w=el("div",{class:"cwk"},[el("span",{class:"bod"},[img])]);lay.appendChild(w);
+    var at="translate("+ox+"px,0)";
+    w.animate([{transform:"translate("+x0+"px,0)"},{transform:at}],{duration:1000,delay:k*120,easing:"cubic-bezier(.2,.6,.4,1)",fill:"both"});
+    w.animate([{transform:at+" scale(1)",filter:"brightness(1)",opacity:1},{transform:at+" scale(1)",filter:"brightness(4)",opacity:1,offset:.35},
+      {transform:"translate(0,0) scale(.05)",filter:"brightness(4)",opacity:0}],{duration:350,delay:D+480,easing:"ease-in",fill:"forwards"});
+    var spi=row.querySelector('.cell[data-p="'+m.i+'"] .spi'),sr=spi.getBoundingClientRect();
+    var tx=Math.round(sr.left-rr.left+sr.width/2-cx),ty=Math.round(sr.top-rr.top+sr.height/2-cy);
+    var f=el("img",{alt:"",class:"cfly"+(m.sh?" shiny":""),src:spriteUrl(m.dx,m.sh)});lay.appendChild(f);
+    f.animate([{transform:"translate(0,0) scale(.1)",opacity:0},{transform:"translate(0,0) scale(.3)",opacity:1,offset:.1},
+      {transform:"translate("+Math.round(tx/2)+"px,"+Math.round(Math.min(ty,0)/2-50)+"px) scale(.8)",offset:.55},
+      {transform:"translate("+tx+"px,"+ty+"px) scale(1)",opacity:1}],{duration:650,delay:flyAt+k*140,easing:"ease-in-out",fill:"both"});
+  });
+  setTimeout(function(){row.classList.remove("catching");lay.remove()},n?flyAt+(n-1)*140+700:0);
+  setTimeout(function(){fx.remove()},D+3200);
 }
 
 /* ---------- Gesamtliste ---------- */

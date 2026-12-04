@@ -56,6 +56,9 @@ async function run(){
   step="Fangen";
   for(var i=0;i<np;i++)await setCell("r01",i,MONS[i],"alive");
   ok(await waitFor(function(){return row("r01").getAttribute("data-st")==="alive"}),"Route 1 lebt");
+  ok(!!await waitFor(function(){return row("r01").querySelector(".cfx .cball")}),"Pokéball-Animation, sobald alle eingetragen haben");
+  ok(row("r01").querySelectorAll(".cfxp .cwk").length===np,"alle Pokémon laufen in die Route");
+  ok(await waitFor(function(){return !row("r01").classList.contains("catching")&&!row("r01").querySelector(".cfxp")},8000),"danach sind sie wieder in ihren Bildern");
   ok(!cell("r01",0).querySelector(".spi").hidden,"Sprite neben dem Pokémon");
   ok(!!cell("r01",0).querySelector(".tyl .ty"),"Typ neben dem Pokémon");
 
