@@ -39,3 +39,4 @@ Seite ist fertig und läuft auf GitHub Pages mit Firebase (Firestore, Regeln aus
 - Run-Zähler (Run, Death, Encounter) mit Startwerten aus der Google-Tabelle
 - Level-Caps, Auswertung, Backup, Pokémon-Suche
 - Ein Spitzname pro Route
+- Fix: Tod erhöht nicht mehr automatisch den Encounter-Zähler

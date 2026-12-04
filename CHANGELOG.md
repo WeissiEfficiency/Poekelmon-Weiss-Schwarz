@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-04
+
+### Behoben
+- Tod eintragen (✕ oder „Tod bei“) setzt nicht mehr automatisch „Encounter getötet von“. Encounter zählt nur noch, wenn er im Auswahlfeld gewählt wird.
+
 ## 2026-12-01
 
 ### Behoben

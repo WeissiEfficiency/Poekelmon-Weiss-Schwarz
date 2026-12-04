@@ -3,7 +3,7 @@
 "use strict";
 /* Versionsschutz: passt index.html nicht zu dieser Datei (Browser-Cache nach einem Deploy), einmal neu laden.
    APP_V setzt tools/bump.py zusammen mit data-v und ?v= in index.html. */
-var APP_V="202612012154";
+var APP_V="202612041937";
 var HTML_V=document.documentElement.getAttribute("data-v");
 if(HTML_V&&HTML_V!==APP_V){try{var rk="soullink-reload-"+HTML_V+"-"+APP_V;if(!sessionStorage.getItem(rk)){sessionStorage.setItem(rk,"1");location.reload();return}}catch(e){}}
 /* Spieler: Anzahl aus config.js (playerCount, 2 bis 6, Standard 3). Schlüssel p0 … p5, Namen stehen in meta.players. */
@@ -712,7 +712,6 @@ listEl.addEventListener("click",function(e){
     var next=cur===v?"":v;cells[P[ci]]={st:next};
     if(next==="dead"){
       for(var i=0;i<NP;i++)if(i!==ci&&cellOf(r,i).st==="alive"){cells[P[i]]={st:"dead"}}
-      if(!(typeof r.killer==="number"&&r.killer>-1))extra.killer=ci;
       extra.deaths={};extra.deaths[P[ci]]=true;
     }else if(next==="miss"){
       for(var m=0;m<NP;m++)if(m!==ci&&cellOf(r,m).st==="alive")cells[P[m]]={st:"dead"};
@@ -724,8 +723,7 @@ listEl.addEventListener("click",function(e){
     if(status(r)!=="dead"&&(r.killer>-1||r.cause||deathNames(r)))patchRoute(id,{killer:-1,cause:"",deaths:NO_DEATHS()});
   }else if(act==="death"){
     var di=+b.getAttribute("data-p"),dd={};dd[P[di]]=!((r.deaths||{})[P[di]]);
-    var pp={deaths:dd};if(dd[P[di]]&&!(typeof r.killer==="number"&&r.killer>-1))pp.killer=di;
-    patchRoute(id,pp);
+    patchRoute(id,{deaths:dd});
   }else if(act==="revive"){
     var c2={};for(var k=0;k<NP;k++)if(cellOf(r,k).st==="dead")c2[P[k]]={st:"alive"};
     patchRoute(id,{cells:c2,killer:-1,cause:"",deaths:NO_DEATHS()});

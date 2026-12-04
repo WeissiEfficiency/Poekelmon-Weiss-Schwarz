@@ -89,6 +89,10 @@ async function run(){
   ok(await waitFor(function(){return row("r02").getAttribute("data-st")==="dead"}),"Route 2 tot");
   ok(await waitFor(function(){return $$('article.row[data-id="r02"] .cell[data-v=alive]').length===0}),"verbundene Pokémon sterben mit");
   ok(await waitFor(function(){return $$("#grave tr").length===1}),"Friedhof zeigt den Link");
+  /* Früher setzte ein Tod automatisch „Encounter getötet von“ und zählte damit auch einen Encounter. */
+  await sleep(600);
+  var r2={};try{r2=JSON.parse(localStorage.getItem("soullink-test-data")||"{}")["routes/r02"]||{}}catch(e){}
+  ok(!(r2.killer>-1),"Tod setzt „Encounter getötet von“ nicht automatisch");
 
   step="Verpasst";
   await waitFor(function(){return row("r03")});
