@@ -3,7 +3,7 @@
 "use strict";
 /* Versionsschutz: passt index.html nicht zu dieser Datei (Browser-Cache nach einem Deploy), einmal neu laden.
    APP_V setzt tools/bump.py zusammen mit data-v und ?v= in index.html. */
-var APP_V="202612042338";
+var APP_V="202612042345";
 var HTML_V=document.documentElement.getAttribute("data-v");
 if(HTML_V&&HTML_V!==APP_V){try{var rk="soullink-reload-"+HTML_V+"-"+APP_V;if(!sessionStorage.getItem(rk)){sessionStorage.setItem(rk,"1");location.reload();return}}catch(e){}}
 /* Spieler: Anzahl aus config.js (playerCount, 2 bis 6, Standard 3). Schlüssel p0 … p5, Namen stehen in meta.players. */
@@ -260,6 +260,7 @@ function updateRow(row,id,idx){
   var sel=row.querySelector("select");fillSelect(sel);sel.value=String(typeof r.killer==="number"?r.killer:-1);
   fill(row.querySelector('[data-f="cause"]'),r.cause||"");
   row.querySelectorAll(".chipb").forEach(function(cb){var qi=+cb.getAttribute("data-p");cb.querySelector(".dn").textContent=pname(qi);cb.setAttribute("aria-pressed",String(!!(r.deaths||{})[P[qi]]))});
+  catchCheck(id,st,row,r);
 }
 /* ---------- Team, Typen, Dupes ----------
    Team: Haken pro Route (routes/<id>.team), zählt nur bei komplett lebenden Links, höchstens sechs.
@@ -330,7 +331,6 @@ function renderList(){
     var vis=matches(e[1],status(e[1]));
     if(vis&&!e[1].custom&&(e[1].order||0)>lim){later++;if(rev)vis=false}
     row.hidden=!vis;if(vis)shown++;
-    catchCheck(id,status(e[1]),row);
     if(listEl.children[pos]!==row)listEl.insertBefore(row,listEl.children[pos]||null);
     pos++;
   });
@@ -349,14 +349,23 @@ function renderList(){
    ein Pokéball auf, wackelt dreimal und rastet mit Sternen ein. Danach kommen die eingetragenen Pokémon heraus und
    fliegen in ihre Bilder in den Zellen (bis dahin sind die Bilder versteckt). Nur beim Wechsel von offen/teilweise zu
    lebendig, also nicht beim ersten Laden und nicht beim Wiederbeleben eines toten Links. Nur Anzeige, nichts wird
-   gespeichert. Ball-Zeiten in css/style.css (.cfx), Flug per Web Animations ab CATCH_FLY ms. */
-var lastSt=new Map(), CATCH_FLY=2150;
-function catchCheck(id,st,row){
-  var prev=lastSt.get(id);lastSt.set(id,st);
-  if(routesLoaded&&st==="alive"&&(prev==="open"||prev==="part")&&!row.hidden)catchFx(row);
+   gespeichert. Ball-Zeiten in css/style.css (.cfx), Flug per Web Animations ab CATCH_FLY ms.
+   Lebendig wird ein Link schon beim ersten Buchstaben des letzten Namens. Deshalb wartet der Fang, bis an den Namen
+   CATCH_WAIT ms nichts mehr geändert wurde (auf allen Geräten gleich); so lange sind die Bilder schon versteckt.
+   Geprüft wird in updateRow(), das auch beim Tippen direkt läuft, damit kein Bild vor dem Ball aufblitzt. */
+var lastSt=new Map(), catchWait=new Map(), CATCH_FLY=2150, CATCH_WAIT=TEST?300:1000;
+function catchCheck(id,st,row,r){
+  var prev=lastSt.get(id),w=catchWait.get(id);lastSt.set(id,st);
+  if(st!=="alive"){if(w){clearTimeout(w.t);catchWait.delete(id);row.classList.remove("catching")}return}
+  var sig=IDX.map(function(i){return cellOf(r,i).sp}).join("|");
+  if(w){if(w.sig!==sig){clearTimeout(w.t);w.sig=sig;w.t=setTimeout(fire,CATCH_WAIT)}return}   // es wird noch getippt
+  if(!(routesLoaded&&(prev==="open"||prev==="part"))||reducedMotion())return;
+  row.classList.add("catching");
+  catchWait.set(id,{sig:sig,t:setTimeout(fire,CATCH_WAIT)});
+  function fire(){catchWait.delete(id);if(row.hidden||!row.isConnected||lastSt.get(id)!=="alive"){row.classList.remove("catching");return}catchFx(row)}
 }
 function catchFx(row){
-  if(reducedMotion())return;
+  if(reducedMotion()){row.classList.remove("catching");return}
   var id=row.getAttribute("data-id"),r=S.routes.get(id);if(!r)return;
   row.querySelectorAll(".cfx,.cfxp").forEach(function(x){x.remove()});
   var rr=row.getBoundingClientRect(),cr=row.querySelector(".cells").getBoundingClientRect();

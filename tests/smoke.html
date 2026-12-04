@@ -56,6 +56,8 @@ async function run(){
   step="Fangen";
   for(var i=0;i<np;i++)await setCell("r01",i,MONS[i],"alive");
   ok(await waitFor(function(){return row("r01").getAttribute("data-st")==="alive"}),"Route 1 lebt");
+  /* Früher zeigte das Tippen des letzten Namens die Bilder sofort, der Ball kam erst danach. */
+  ok(row("r01").classList.contains("catching")&&getComputedStyle(cell("r01",0).querySelector(".spi")).visibility==="hidden","Bilder bleiben bis zum Ball versteckt");
   ok(!!await waitFor(function(){return row("r01").querySelector(".cfx .cball")}),"Pokéball-Animation, sobald alle eingetragen haben");
   ok(row("r01").querySelectorAll(".cfxp .cfly").length===np,"alle Pokémon fliegen aus dem Ball in ihre Bilder");
   ok(await waitFor(function(){return !row("r01").classList.contains("catching")&&!row("r01").querySelector(".cfxp")},8000),"danach sind sie wieder in ihren Bildern");
