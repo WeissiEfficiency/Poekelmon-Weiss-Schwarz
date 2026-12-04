@@ -103,6 +103,8 @@ async function run(){
   step="Dupe";
   await setCell("r02",0,"Zwottronin","alive");
   ok(!!await waitFor(function(){return cell("r02",0).querySelector(".dupe")}),"Dupe-Hinweis bei gleicher Entwicklungsreihe");
+  step="Fangen";
+  ok(cell("r02",0).querySelector(".spi").hidden,"Bild erst nach dem Fang (Route noch nicht komplett)");
 
   step="Tod";
   for(var j=1;j<np;j++)await setCell("r02",j,MONS[j],"alive");

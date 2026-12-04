@@ -3,7 +3,7 @@
 "use strict";
 /* Versionsschutz: passt index.html nicht zu dieser Datei (Browser-Cache nach einem Deploy), einmal neu laden.
    APP_V setzt tools/bump.py zusammen mit data-v und ?v= in index.html. */
-var APP_V="202612042323";
+var APP_V="202612042338";
 var HTML_V=document.documentElement.getAttribute("data-v");
 if(HTML_V&&HTML_V!==APP_V){try{var rk="soullink-reload-"+HTML_V+"-"+APP_V;if(!sessionStorage.getItem(rk)){sessionStorage.setItem(rk,"1");location.reload();return}}catch(e){}}
 /* Spieler: Anzahl aus config.js (playerCount, 2 bis 6, Standard 3). Schlüssel p0 … p5, Namen stehen in meta.players. */
@@ -275,7 +275,9 @@ function earlierCatch(i,fam,id){var r0=S.routes.get(id),o0=r0?r0.order||0:0,hit=
 function cellExtras(c,r,id,i,d){
   var dx=dexOf(d.sp),img=c.querySelector(".spi"),ty=c.querySelector(".tyl");
   var sh=!!dx&&d.st!=="dead"&&d.st!=="miss"&&isShiny(shinyKey(id,i,dx));img.classList.toggle("shiny",sh);
-  if(dx){var u=spriteUrl(dx,sh);if(img.getAttribute("src")!==u)img.src=u;img.hidden=false}else{img.hidden=true;img.removeAttribute("src")}
+  /* Bild erst, wenn der Link gefangen ist (alle haben eingetragen); dann fliegt es per Fang-Animation aus dem Ball rein. */
+  var rs=status(r),pic=rs==="open"||rs==="part"?0:dx;
+  if(pic){var u=spriteUrl(pic,sh);if(img.getAttribute("src")!==u)img.src=u;img.hidden=false}else{img.hidden=true;img.removeAttribute("src")}
   ty.textContent="";
   var tys=dx?typesOfName(d.sp)||[]:[];if(tys.length)ty.appendChild(tyList(tys,true));
   var hit=dx&&d.st!=="miss"?earlierCatch(i,famOf(dx),id):null;
