@@ -1,8 +1,8 @@
 // Schwächen-Karte: Typentabelle je Generation, Gegner wählen, passende Team-Pokémon.
-import {GAME,IDX,MARK,NP} from "./state.js?v=202612052014";
-import {$,el} from "./util.js?v=202612052014";
-import {cellOf,isLost,nickOf,pname,sorted,status} from "./app.js?v=202612052014";
-import {closePk,inGame,norm,NORM,pkFor,pkKeys,pokeHits,showPk} from "./search.js?v=202612052014";
+import {GAME,IDX,MARK,NP} from "./state.js?v=202612052033";
+import {$,el} from "./util.js?v=202612052033";
+import {cellOf,isLost,nickOf,pname,sorted,status} from "./app.js?v=202612052033";
+import {closePk,inGame,norm,NORM,pkFor,pkKeys,pokeHits,showPk} from "./search.js?v=202612052033";
 /* ---------- Schwächen-Karte ----------
    Gegner wählen (Pokémon samt Regionalformen oder ein bis zwei Typen). Gezeigt wird, welche Angriffstypen wie stark wirken,
    wogegen die Typen des Gegners stark sind und wie die lebenden Pokémon des Runs dagegen stehen. Die Typentabelle richtet sich

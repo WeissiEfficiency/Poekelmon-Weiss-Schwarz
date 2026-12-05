@@ -1,7 +1,7 @@
 // Bereiche ein- und ausklappen, verschieben, breites Layout mit Seitenleiste.
-import {TEST} from "./state.js?v=202612052014";
-import {$,el,vt} from "./util.js?v=202612052014";
-import {closePk} from "./search.js?v=202612052014";
+import {TEST} from "./state.js?v=202612052033";
+import {$,el,vt} from "./util.js?v=202612052033";
+import {closePk} from "./search.js?v=202612052033";
 /* ---------- Bereiche ein- und ausklappen ----------
    Klick auf eine Überschrift (Run, Level-Caps, …) klappt den Bereich zu. Die Wahl liegt pro Gerät in localStorage,
    nicht in der Datenbank, jeder klappt also für sich. Zugeklappt bleibt nur die Kopfzeile mit ihrem Hinweis sichtbar. */

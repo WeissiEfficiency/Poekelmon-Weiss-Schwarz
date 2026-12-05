@@ -1,9 +1,9 @@
 // Animationen: Fang (Pokéball) und Feuerwerk beim Sieg.
-import {IDX,NP,S,TEST} from "./state.js?v=202612052014";
-import {el,reducedMotion} from "./util.js?v=202612052014";
-import {cellOf,routesLoaded,sorted,status,tt} from "./app.js?v=202612052014";
-import {dexOf,isShiny,shinyKey,spriteUrl} from "./search.js?v=202612052014";
-import {beep,deathFx,SND} from "./eggs.js?v=202612052014";
+import {IDX,NP,S,TEST} from "./state.js?v=202612052033";
+import {el,reducedMotion} from "./util.js?v=202612052033";
+import {cellOf,routesLoaded,sorted,status,tt} from "./app.js?v=202612052033";
+import {dexOf,isShiny,shinyKey,spriteUrl} from "./search.js?v=202612052033";
+import {beep,deathFx,SND} from "./eggs.js?v=202612052033";
 /* ---------- Fang-Animation ----------
    Wird ein Link komplett lebendig (alle haben ihr Pokémon eingetragen, egal auf welchem Gerät), taucht über der Route
    ein Pokéball auf, wackelt dreimal und rastet mit Sternen ein. Danach kommen die eingetragenen Pokémon heraus und

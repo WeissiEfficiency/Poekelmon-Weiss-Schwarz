@@ -1,14 +1,14 @@
 // Soul-Link-Dashboard: Kern (Daten, Routen, Team, Run, Eingaben, Anmeldung, Start). Einstieg für index.html.
-import {caps,CFG0,DEF,defMeta,EMPTY_CELLS,GAME,gameId,GAMES,IDX,MARK,NO_DEATHS,NP,NUMC,NUMW,P,S,TEST} from "./state.js?v=202612052014";
-import {$,clone,dm,el,prune,reducedMotion,sleep,toast,vt} from "./util.js?v=202612052014";
-import {closePk,dexOf,evolvedFrom,famOf,isShiny,joinNames,nextEvos,pkFor,pkKeys,shinyKey,showPk,spriteUrl} from "./search.js?v=202612052014";
-import {loadFirebase,makeArtifactStore,makeLocalStore} from "./store.js?v=202612052014";
-import {CATCH_FLY,CATCH_WAIT,catchCheck,fireworks,lastSt} from "./fx.js?v=202612052014";
-import {renderWk,tyList,typesOfName,wk} from "./weak.js?v=202612052014";
-import {renderAna} from "./stats.js?v=202612052014";
-import {badgeFx,checkMilestones,evolveFx,walkOn} from "./eggs.js?v=202612052014";
-import "./layout.js?v=202612052014";
-import "./palette.js?v=202612052014";
+import {caps,CFG0,DEF,defMeta,EMPTY_CELLS,GAME,gameId,GAMES,IDX,MARK,NO_DEATHS,NP,NUMC,NUMW,P,S,TEST} from "./state.js?v=202612052033";
+import {$,clone,dm,el,prune,reducedMotion,sleep,toast,vt} from "./util.js?v=202612052033";
+import {closePk,dexOf,evolvedFrom,famOf,isShiny,joinNames,nextEvos,pkFor,pkKeys,shinyKey,showPk,spriteUrl} from "./search.js?v=202612052033";
+import {loadFirebase,makeArtifactStore,makeLocalStore} from "./store.js?v=202612052033";
+import {CATCH_FLY,CATCH_WAIT,catchCheck,fireworks,lastSt} from "./fx.js?v=202612052033";
+import {renderWk,tyList,typesOfName,wk} from "./weak.js?v=202612052033";
+import {renderAna} from "./stats.js?v=202612052033";
+import {badgeFx,checkMilestones,evolveFx,walkOn} from "./eggs.js?v=202612052033";
+import "./layout.js?v=202612052033";
+import "./palette.js?v=202612052033";
 export var store=null, mode="local", canWrite=true, loaded=false, routesLoaded=false;
 export var auth=null, authUser=null, isAdmin=false, authKnown=false;   // nur im Firebase-Modus
 export var pend=new Map(), busy=new Set(), inflight=new Map(), metaPend=null, metaBusy=false, metaInflight=null, timers=new Map(), metaTimer=null;
@@ -825,20 +825,18 @@ export function applyThemeRole(){
   if(mode==="firebase"&&!authKnown)return;   // Anmeldung noch offen: nichts umschalten, sonst flackert es beim Admin
   setTheme(ok?(storedTheme()||DEFAULT_THEME):DEFAULT_THEME,false);
 }
-/* Pokédex folgt dem Dunkelmodus des Geräts, „Nacht“ ist immer dunkel; beides nutzt die Pokédex-Regeln mit data-dark. */
-var themeNow=DEFAULT_THEME,darkMq=window.matchMedia?matchMedia("(prefers-color-scheme: dark)"):null;
+/* „Nacht“ ist Pokédex dunkel (Pokédex-Regeln plus data-dark). Bewusst unabhängig vom Dunkelmodus des Geräts. */
 export function setTheme(t,save){
-  if(THEMES.indexOf(t)<0)t=DEFAULT_THEME;themeNow=t;
+  if(THEMES.indexOf(t)<0)t=DEFAULT_THEME;
   var root=document.documentElement;
   root.setAttribute("data-theme",t==="nacht"?"pokedex":t);
-  root.toggleAttribute("data-dark",t==="nacht"||(t==="pokedex"&&!!darkMq&&darkMq.matches));
+  root.toggleAttribute("data-dark",t==="nacht");
   if(save){try{localStorage.setItem("soullink-theme",t)}catch(e){}}
   $("themeSeg").querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-t")===t))});
   renderAll();
 }
 $("themeSeg").addEventListener("click",function(e){var b=e.target.closest("button");if(b&&themeChoiceAllowed())setTheme(b.getAttribute("data-t"),true)});
-if(darkMq&&darkMq.addEventListener)darkMq.addEventListener("change",function(){setTheme(themeNow,false)});
-setTheme(document.documentElement.hasAttribute("data-dark")&&storedTheme()==="nacht"?"nacht":themeName(),false);
+setTheme(document.documentElement.hasAttribute("data-dark")?"nacht":themeName(),false);
 
 /* Level im Team speichern (bei „change“, also nach dem Tippen); danach Warnungen neu zeichnen, sobald man das Team verlässt. */
 export function saveLv(id,pi,v){v=isNaN(v)||v<1?0:Math.min(100,v);var part={};part[P[pi]]={lv:v};patchRoute(id,{cells:part});return v}

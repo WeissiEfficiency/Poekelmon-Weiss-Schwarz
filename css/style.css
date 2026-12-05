@@ -567,7 +567,7 @@ main section{container-type:inline-size}
 :root[data-game="sv"]{--gh1:#d6263a;--gh2:#7b3fb8;--ga:#b3203a}
 :root[data-theme="pokedex"]{--pink:var(--ga);--hdr:linear-gradient(100deg,var(--gh1),var(--gh2))}
 
-/* ---------- Nacht: Pokédex im Dunkeln. Folgt dem Dunkelmodus des Geräts (für alle), der Admin kann es fest wählen.
+/* ---------- Nacht: Pokédex im Dunkeln, nur als Wahl des Admins (unabhängig vom Dunkelmodus des Geräts).
    Gesetzt als <html data-theme="pokedex" data-dark>, so gelten alle Pokédex-Regeln, nur die Tokens werden dunkel.
    --ink ist hier hell (Schrift und Rahmen), Schatten bleiben schwarz. ---------- */
 :root[data-theme="pokedex"][data-dark]{

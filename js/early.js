@@ -1,9 +1,9 @@
 // Läuft im <head> vor dem ersten Zeichnen (klassisches Skript, kein Modul), direkt nach config.js.
-// 1. Theme setzen (Standard Pokédex, im Dunkelmodus des Geräts als Nacht; andere Wahl nur für den Admin, prüft js/app.js
+// 1. Theme setzen (Standard Pokédex, immer hell; Nacht, Pastell, Lovecraft nur als Wahl des Admins, prüft js/app.js
 //    nach der Anmeldung) und die Spielfarbe des letzten Besuchs, damit der Kopf nicht erst rot und dann umgefärbt erscheint.
 try{(function(r){var t=localStorage.getItem("soullink-theme"),g=localStorage.getItem("soullink-game");
   if(t==="pastell"||t==="lovecraft")r.setAttribute("data-theme",t);
-  else if(t==="nacht"||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches))r.setAttribute("data-dark","");
+  else if(t==="nacht")r.setAttribute("data-dark","");
   if(g&&/^[a-z0-9]+$/.test(g))r.setAttribute("data-game",g)})(document.documentElement)}catch(e){}
 // 2. Content-Security-Policy: Die Seite darf Skripte nur von sich selbst und von Firebase/Google laden und nur mit
 //    Firebase, GitHub (Sprites, Auto-Backup) und Google-Schriften reden. Eingeschleuster fremder Code läuft damit nicht.

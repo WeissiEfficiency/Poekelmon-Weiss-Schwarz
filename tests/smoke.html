@@ -290,7 +290,7 @@ async function run(){
   ok(!localStorage.getItem("soullink-demo-data"),"Beispieldaten landen nicht im Speicher des Geräts");
 
   step="Designs";
-  var R=D.documentElement,tb=function(t){return $('#themeSeg [data-t="'+t+'"]')},sysDark=W.matchMedia("(prefers-color-scheme: dark)").matches;
+  var R=D.documentElement,tb=function(t){return $('#themeSeg [data-t="'+t+'"]')};
   ok(R.getAttribute("data-game")==="bw","Spielfarben: <html data-game> folgt dem Spiel");
   ok(!localStorage.getItem("soullink-game"),"Testmodus merkt sich das Spiel nicht");
   tb("nacht").click();
@@ -299,7 +299,7 @@ async function run(){
   tb("lovecraft").click();
   ok(R.getAttribute("data-theme")==="lovecraft"&&!R.hasAttribute("data-dark"),"Lovecraft ohne Nacht-Schalter");
   tb("pokedex").click();
-  ok(R.hasAttribute("data-dark")===sysDark,"Pokédex folgt dem Dunkelmodus des Geräts");
+  ok(!R.hasAttribute("data-dark"),"Pokédex bleibt hell");
   try{localStorage.removeItem("soullink-theme")}catch(e){}
 }
 
