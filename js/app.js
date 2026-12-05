@@ -1,14 +1,14 @@
 // Soul-Link-Dashboard: Kern (Daten, Routen, Team, Run, Eingaben, Anmeldung, Start). Einstieg für index.html.
-import {caps,CFG0,DEF,defMeta,EMPTY_CELLS,GAME,gameId,GAMES,IDX,MARK,NO_DEATHS,NP,NUMC,NUMW,P,S,TEST} from "./state.js?v=202612052033";
-import {$,clone,dm,el,prune,reducedMotion,sleep,toast,vt} from "./util.js?v=202612052033";
-import {closePk,dexOf,evolvedFrom,famOf,isShiny,joinNames,nextEvos,pkFor,pkKeys,shinyKey,showPk,spriteUrl} from "./search.js?v=202612052033";
-import {loadFirebase,makeArtifactStore,makeLocalStore} from "./store.js?v=202612052033";
-import {CATCH_FLY,CATCH_WAIT,catchCheck,fireworks,lastSt} from "./fx.js?v=202612052033";
-import {renderWk,tyList,typesOfName,wk} from "./weak.js?v=202612052033";
-import {renderAna} from "./stats.js?v=202612052033";
-import {badgeFx,checkMilestones,evolveFx,walkOn} from "./eggs.js?v=202612052033";
-import "./layout.js?v=202612052033";
-import "./palette.js?v=202612052033";
+import {caps,CFG0,DEF,defMeta,EMPTY_CELLS,GAME,gameId,GAMES,IDX,MARK,NO_DEATHS,NP,NUMC,NUMW,P,S,TEST} from "./state.js?v=202612052038";
+import {$,clone,dm,el,prune,reducedMotion,sleep,toast,vt} from "./util.js?v=202612052038";
+import {closePk,dexOf,evolvedFrom,famOf,isShiny,joinNames,nextEvos,pkFor,pkKeys,shinyKey,showPk,spriteUrl} from "./search.js?v=202612052038";
+import {loadFirebase,makeArtifactStore,makeLocalStore} from "./store.js?v=202612052038";
+import {CATCH_FLY,CATCH_WAIT,catchCheck,fireworks,lastSt} from "./fx.js?v=202612052038";
+import {renderWk,tyList,typesOfName,wk} from "./weak.js?v=202612052038";
+import {renderAna} from "./stats.js?v=202612052038";
+import {badgeFx,checkMilestones,evolveFx,walkOn} from "./eggs.js?v=202612052038";
+import "./layout.js?v=202612052038";
+import "./palette.js?v=202612052038";
 export var store=null, mode="local", canWrite=true, loaded=false, routesLoaded=false;
 export var auth=null, authUser=null, isAdmin=false, authKnown=false;   // nur im Firebase-Modus
 export var pend=new Map(), busy=new Set(), inflight=new Map(), metaPend=null, metaBusy=false, metaInflight=null, timers=new Map(), metaTimer=null;
@@ -24,11 +24,13 @@ export var STL={alive:"Lebendig ♡",dead:"Tot (×_×)",miss:"Verpasst",part:"Te
    Pokédex ist das Design für alle. Nur der Admin (bzw. lokal/Artifact) sieht den Umschalter und kann
    Pastell oder Lovecraft wählen; die Wahl liegt pro Gerät in localStorage, nicht in der Datenbank.
    Farben und Formen stehen in css/style.css unter :root[data-theme=…]; hier nur die Sprüche. */
-export var THEMES=["pokedex","nacht","pastell","lovecraft"], DEFAULT_THEME="pokedex";   // "nacht" = Pokédex dunkel (data-dark)
+export var THEMES=["pokedex","nacht","pastell","lovecraft","gameboy","center"], DEFAULT_THEME="pokedex";   // "nacht" = Pokédex dunkel (data-dark)
 export var THEME_TXT={
-  pokedex:{tag:"{R} · Soul Link · "+NP+" Trainer",run:"Run läuft. Viel Erfolg, Trainer!",won:"Glückwunsch! Ihr habt die Liga bezwungen!",lost:"… alle Pokémon kampfunfähig.",grave:"Noch kein Link gestorben.",caught:"Gefangen!",msDeath:"{N}. Tod. Jeder einzelne war ein Held.",msRun:"Run {N}! Ihr gebt einfach nicht auf.",msClean:"Erster Sieg ohne einen einzigen Tod!"},
-  pastell:{tag:"{R}-Run zu "+NUMW+" (◕‿◕)♡",run:"Run läuft (๑•̀ㅂ•́)و✧",won:"Run gewonnen ✧*。٩(ˊᗜˋ*)و✧*。",lost:"(×_×)",grave:"Noch kein Link gestorben. (◕‿◕)",caught:"Gefangen! ♡",msDeath:"{N} Tode (｡•́︿•̀｡) wir vermissen jeden",msRun:"Run {N}! ٩(◕‿◕)۶ weiter so",msClean:"Sieg ohne Tod ✧*。٩(ˊᗜˋ*)و✧*。"},
-  lovecraft:{tag:NUMC+" Seelen, ein Bund – und etwas, das unter {R} schläft",run:"Der Run währt fort. Etwas beobachtet euch aus der Tiefe.",won:"Bezwungen … vorerst. Die Sterne stehen noch nicht richtig.",lost:"– verschlungen von namenlosem Grauen.",grave:"Noch ruht kein Link in der Tiefe.",caught:"Gebunden …",msDeath:"{N} Seelen ruhen nun in der Tiefe.",msRun:"Run {N}. Der Kreislauf beginnt von Neuem.",msClean:"Kein Opfer. Die Alten sind … beunruhigt."}};
+  pokedex:{grH:"Friedhof",tag:"{R} · Soul Link · "+NP+" Trainer",run:"Run läuft. Viel Erfolg, Trainer!",won:"Glückwunsch! Ihr habt die Liga bezwungen!",lost:"… alle Pokémon kampfunfähig.",grave:"Noch kein Link gestorben.",caught:"Gefangen!",msDeath:"{N}. Tod. Jeder einzelne war ein Held.",msRun:"Run {N}! Ihr gebt einfach nicht auf.",msClean:"Erster Sieg ohne einen einzigen Tod!"},
+  pastell:{grH:"Friedhof",tag:"{R}-Run zu "+NUMW+" (◕‿◕)♡",run:"Run läuft (๑•̀ㅂ•́)و✧",won:"Run gewonnen ✧*。٩(ˊᗜˋ*)و✧*。",lost:"(×_×)",grave:"Noch kein Link gestorben. (◕‿◕)",caught:"Gefangen! ♡",msDeath:"{N} Tode (｡•́︿•̀｡) wir vermissen jeden",msRun:"Run {N}! ٩(◕‿◕)۶ weiter so",msClean:"Sieg ohne Tod ✧*。٩(ˊᗜˋ*)و✧*。"},
+  lovecraft:{grH:"Friedhof",tag:NUMC+" Seelen, ein Bund – und etwas, das unter {R} schläft",run:"Der Run währt fort. Etwas beobachtet euch aus der Tiefe.",won:"Bezwungen … vorerst. Die Sterne stehen noch nicht richtig.",lost:"– verschlungen von namenlosem Grauen.",grave:"Noch ruht kein Link in der Tiefe.",caught:"Gebunden …",msDeath:"{N} Seelen ruhen nun in der Tiefe.",msRun:"Run {N}. Der Kreislauf beginnt von Neuem.",msClean:"Kein Opfer. Die Alten sind … beunruhigt."},
+  gameboy:{grH:"Friedhof",tag:"{R} · Soul Link · "+NP+" Spieler",run:"▶ Run läuft. Speichern nicht vergessen!",won:"Ab in die Ruhmeshalle!",lost:"… und alles wird schwarz.",grave:"Noch kein Link gestorben.",caught:"Gefangen!",msDeath:"{N}. Tod. Game Over ist nur eine Pause.",msRun:"Run {N}. Neues Spiel …",msClean:"Sieg ohne einen Tod! Perfektes Spiel!"},
+  center:{grH:"Behandlung fehlgeschlagen",tag:"Pokémon-Center {R} · "+NP+" Trainer",run:"Eure Pokémon sind in guten Händen.",won:"Alle wieder topfit! Wir hoffen, euch bald wiederzusehen.",lost:"… es tut uns leid, wir konnten nichts mehr tun.",grave:"Noch kein Link verloren. Alle wohlauf!",caught:"Aufgenommen!",msDeath:"{N}. Behandlung ohne Erfolg.",msRun:"Run {N}. Willkommen zurück im Pokémon-Center!",msClean:"Sieg ohne einen einzigen Notfall!"}};
 export function themeName(){var t=document.documentElement.getAttribute("data-theme");return THEMES.indexOf(t)>-1&&t!=="nacht"?t:DEFAULT_THEME}
 export function tt(k){return THEME_TXT[themeName()][k].replace("{R}",GAME().region)}
 export var STC={alive:"Lebendig",dead:"Tot",miss:"Verpasst",part:"Teilweise",open:"Offen"};
@@ -658,6 +660,7 @@ $("anaGame").addEventListener("change",function(){ui.anaGame=this.value;renderAn
 export function renderGame(){
   var g=GAME(),ng=S.meta.nextGame&&GAMES.byId[S.meta.nextGame]&&S.meta.nextGame!==gameId()?GAMES.byId[S.meta.nextGame]:null;
   document.title="Soul Link "+g.title;$("gameH").textContent=g.title;$("tagline").textContent=tt("tag");
+  $("h-gr").textContent=tt("grH");   // Center: „Behandlung fehlgeschlagen“
   if(document.documentElement.getAttribute("data-game")!==g.id){document.documentElement.setAttribute("data-game",g.id);   // Spielfarben in css/style.css
     if(!TEST)try{localStorage.setItem("soullink-game",g.id)}catch(e){}}
   $("gameBox").hidden=!(canWrite&&backupAllowed());

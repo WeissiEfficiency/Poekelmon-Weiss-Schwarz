@@ -1,5 +1,5 @@
 // Kleine Helfer: DOM, Objekte, Hinweis (toast), Bewegung reduzieren, weiche Übergänge.
-import {TEST} from "./state.js?v=202612052033";
+import {TEST} from "./state.js?v=202612052038";
 export var $=function(id){return document.getElementById(id)};
 
 export function el(tag,attrs,kids){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="text")e.textContent=attrs[k];else if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k]);}(kids||[]).forEach(function(c){e.appendChild(c)});return e}

@@ -595,6 +595,62 @@ main section{container-type:inline-size}
 [data-theme="pokedex"][data-dark] .ty.lt{color:#11121a}
 [data-theme="pokedex"][data-dark] .cap .cp{color:#c9cee0}
 
+/* ---------- Game Boy: vier Grüntöne wie der alte Bildschirm, Pixelschrift, Punktraster. Bilder und Typen werden grün eingefärbt.
+   Spieler unterscheiden sich hier vor allem über ihre Zeichen (●, ■, ▲ …) und Muster auf den Spielerkarten. ---------- */
+:root[data-theme="gameboy"]{
+  --ink:#0f380f; --mute:#1d4214; --paper:#8bac0f; --card:#9bbc0f; --line:#6f952a;
+  --pink:#1d4a1d; --sky:#7fa83a; --mint:#b3cc58; --lemon:#c9da7a; --lilac:#86a83a;
+  --dead:#0f380f; --live:#306230;
+  --p0:#c6d78a; --p1:#abc566; --p2:#bccf7c; --p3:#a2bf5c; --p4:#cfdd9e; --p5:#b4cb6e;
+  --display:"Tiny5",ui-monospace,monospace;
+  --r:4px; --sh:4px 4px 0 #0f380f;
+  --surface:#c5d88f; --tint:#aec85a; --deadbg:#86a32a; --extrabg:#b8cf62; --ph:#4c7228;
+  --bg:radial-gradient(circle,rgba(15,56,15,.11) 1px,transparent 1.3px) 0 0/4px 4px,linear-gradient(180deg,#8bac0f,#7c9c0c);
+  --hdr:linear-gradient(180deg,#306230,#1f4a1f);
+  --h1:#c5d88f; --on-strong:#c5d88f; --ball:#0f380f; --mark:"▶"; --markc:var(--ink);
+  --bio-mix:40%; --bio-fg-mix:45%; --bio-gras:#9bbc0f; --bio-gras-fg:#306230; --bio-wald:#9bbc0f; --bio-wald-fg:#306230; --bio-hoehle:#9bbc0f; --bio-hoehle-fg:#306230; --bio-wasser:#9bbc0f; --bio-wasser-fg:#306230; --bio-wueste:#9bbc0f; --bio-wueste-fg:#306230; --bio-stadt:#9bbc0f; --bio-stadt-fg:#306230; --bio-ruine:#9bbc0f; --bio-ruine-fg:#306230; --bio-schnee:#9bbc0f; --bio-schnee-fg:#306230; --bio-sumpf:#9bbc0f; --bio-sumpf-fg:#306230; --bio-vulkan:#9bbc0f; --bio-vulkan-fg:#306230; --bio-berg:#9bbc0f; --bio-berg-fg:#306230;
+  font-synthesis:none; color-scheme:light;
+}
+[data-theme="gameboy"] header.top{border-bottom:8px solid #0f380f}
+[data-theme="gameboy"] .brand h1{text-shadow:3px 3px 0 #0f380f;letter-spacing:.02em}
+[data-theme="gameboy"] .brand p{color:#c5d88f;font-family:var(--display);letter-spacing:.04em}
+[data-theme="gameboy"] .card,[data-theme="gameboy"] .row{box-shadow:inset 0 0 0 3px #b3cc58,4px 4px 0 #0f380f}
+[data-theme="gameboy"] img{filter:grayscale(1) sepia(1) hue-rotate(38deg) saturate(1.7) brightness(.82) contrast(1.15)}
+[data-theme="gameboy"] .ty,[data-theme="gameboy"] .tychart th.ty-h,[data-theme="gameboy"] .tychart th.ty-r{filter:grayscale(1) sepia(.8) hue-rotate(38deg) saturate(1.4) brightness(.9)}
+[data-theme="gameboy"] th{background:#0f380f;color:#c5d88f;border-bottom-color:#306230}
+[data-theme="gameboy"] th.pk0,[data-theme="gameboy"] th.pk1,[data-theme="gameboy"] th.pk2,[data-theme="gameboy"] th.pk3,[data-theme="gameboy"] th.pk4,[data-theme="gameboy"] th.pk5{color:var(--ink)}
+[data-theme="gameboy"] .seg button[aria-pressed=true],[data-theme="gameboy"] .btn.solid{background:var(--pink);color:#c5d88f}
+[data-theme="gameboy"] .btn:hover{background:var(--lemon);color:var(--ink)}
+[data-theme="gameboy"] .kpi:nth-child(1),[data-theme="gameboy"] .kpi:nth-child(3){background:var(--pink);color:#c5d88f}
+[data-theme="gameboy"] .bar .tr{background:#306230}
+[data-theme="gameboy"] .pc[data-i="1"],[data-theme="gameboy"] .pc[data-i="4"]{background-image:repeating-linear-gradient(45deg,rgba(15,56,15,.10) 0 2px,transparent 2px 8px)}
+[data-theme="gameboy"] .pc[data-i="2"],[data-theme="gameboy"] .pc[data-i="5"]{background-image:radial-gradient(circle,rgba(15,56,15,.14) 1.5px,transparent 1.8px);background-size:8px 8px}
+
+/* ---------- Pokémon-Center: Weiß, Rot und Rosa, sauber wie eine Praxis. Kopf mit weißem Streifen, Kreuze im Hintergrund,
+   der Friedhof heißt „Behandlung fehlgeschlagen“ (THEME_TXT.center.grH). ---------- */
+:root[data-theme="center"]{
+  --ink:#3a2230; --mute:#7a5868; --paper:#fff6f8; --card:#fff; --line:#f3d3dc;
+  --pink:#d92b4b; --sky:#7fd0dd; --mint:#9be3c4; --lemon:#ffe08a; --lilac:#f7c1cf;
+  --dead:#c0283f; --live:#137a63;
+  --p0:#ffc9d3; --p1:#bfe6ef; --p2:#c6efd9; --p3:#ffe6a8; --p4:#e2d2ff; --p5:#ffd6c2;
+  --display:"Fredoka","Nunito",system-ui,sans-serif;
+  --r:22px; --sh:0 3px 0 rgba(58,34,48,.18),0 10px 22px rgba(217,43,75,.12);
+  --surface:#fff; --tint:#ffe9ee; --deadbg:#ffe3e8; --extrabg:#fff6dc; --ph:#b8909f;
+  --bg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M25 16h6v9h9v6h-9v9h-6v-9h-9v-6h9z' fill='%23d92b4b' fill-opacity='.06'/%3E%3C/svg%3E"),linear-gradient(180deg,#fff,#fff0f3);
+  --hdr:linear-gradient(180deg,#f0566e,#d92b4b);
+  --h1:#fff; --on-strong:#fff; --ball:#d92b4b; --mark:"✚"; --markc:#d92b4b;
+  color-scheme:light;
+}
+[data-theme="center"] header.top{border-bottom:10px solid #fff;box-shadow:0 5px 0 #d92b4b}
+[data-theme="center"] .brand h1{text-shadow:0 3px 0 rgba(58,34,48,.35)}
+[data-theme="center"] .card,[data-theme="center"] .row{border-width:2px}
+[data-theme="center"] .sec-h h2::before{-webkit-text-stroke:0}
+[data-theme="center"] .seg button[aria-pressed=true],[data-theme="center"] .btn.solid{background:var(--pink);color:#fff}
+[data-theme="center"] .btn:hover{background:var(--tint)}
+[data-theme="center"] th{background:#fff0f3;border-bottom-color:var(--pink)}
+[data-theme="center"] .kpi:nth-child(3){background:var(--pink);color:#fff}
+[data-theme="center"] .kpi:nth-child(1){background:var(--sky)}
+
 /* ---------- Lovecraft: Nacht über der Tiefsee, vergilbtes Pergament, alte Druckschrift, ein Auge im Kopf ---------- */
 :root[data-theme="lovecraft"]{
   --ink:#231d14; --mute:#6b5d47; --paper:#0c1513; --card:#ece2c6; --line:#cdbf9b;

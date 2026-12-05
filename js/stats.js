@@ -1,7 +1,7 @@
 // Auswertung über alle gespeicherten Runs.
-import {GAME,gameId,GAMES,IDX,P,S} from "./state.js?v=202612052033";
-import {$,el} from "./util.js?v=202612052033";
-import {live,missLive,pname,TK,totalOf,ui} from "./app.js?v=202612052033";
+import {GAME,gameId,GAMES,IDX,P,S} from "./state.js?v=202612052038";
+import {$,el} from "./util.js?v=202612052038";
+import {live,missLive,pname,TK,totalOf,ui} from "./app.js?v=202612052038";
 /* ---------- Auswertung ---------- */
 export function barRow(label,p,val,max,extra){var w=max>0?Math.round(val/max*100):0;
   return el("div",{class:"bar","data-p":p},[el("span",{class:"nmb",text:label}),el("div",{class:"tr"},[el("div",{class:"fl",style:"width:"+w+"%"})]),el("span",{class:"vl"},[document.createTextNode(String(val))].concat(extra?[el("small",{text:extra})]:[]))])}

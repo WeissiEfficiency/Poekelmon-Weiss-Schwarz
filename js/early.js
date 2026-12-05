@@ -2,7 +2,7 @@
 // 1. Theme setzen (Standard Pokédex, immer hell; Nacht, Pastell, Lovecraft nur als Wahl des Admins, prüft js/app.js
 //    nach der Anmeldung) und die Spielfarbe des letzten Besuchs, damit der Kopf nicht erst rot und dann umgefärbt erscheint.
 try{(function(r){var t=localStorage.getItem("soullink-theme"),g=localStorage.getItem("soullink-game");
-  if(t==="pastell"||t==="lovecraft")r.setAttribute("data-theme",t);
+  if(/^(pastell|lovecraft|gameboy|center)$/.test(t||""))r.setAttribute("data-theme",t);
   else if(t==="nacht")r.setAttribute("data-dark","");
   if(g&&/^[a-z0-9]+$/.test(g))r.setAttribute("data-game",g)})(document.documentElement)}catch(e){}
 // 2. Content-Security-Policy: Die Seite darf Skripte nur von sich selbst und von Firebase/Google laden und nur mit

@@ -15,7 +15,7 @@ Soul-Link-Dashboard für alle Pokémon-Hauptspiele (Gen 1 bis 9, deutsch, Standa
 ## Dateien
 
 - `index.html`: Markup aller Bereiche
-- `css/style.css`: Design (Tokens in `:root`, Themes Pokédex (Standard, immer hell), Nacht (Pokédex dunkel, `data-dark`), Pastell, Lovecraft als `:root[data-theme=…]` am Dateiende; Spielfarben über `<html data-game>`; Umschalter nur für den Admin)
+- `css/style.css`: Design (Tokens in `:root`, Themes Pokédex (Standard, immer hell), Nacht (Pokédex dunkel, `data-dark`), Pastell, Lovecraft, Game Boy, Pokémon-Center als `:root[data-theme=…]` am Dateiende; Spielfarben über `<html data-game>`; Umschalter nur für den Admin)
 - `js/app.js`: Kern als ES-Modul und Einstieg (Routen, Team, Run, Eingaben, Anmeldung, Start). Daneben die Module `state.js` (Grundwerte, Zustand `S`, `TEST`, `APP_V`), `util.js` (Helfer, `toast`, `vt` für weiche Übergänge), `search.js` (Pokémon-Suche, Sprites, Shinys), `store.js` (Speicher-Adapter, Firebase modular), `fx.js` (Fang, Feuerwerk), `weak.js` (Schwächen-Karte), `stats.js` (Auswertung mit Diagrammen), `layout.js` (Klappen, Verschieben, Seitenleiste), `eggs.js` (Easter Eggs, Deko, Töne), `palette.js` (Befehlsleiste Strg+K), `demo.js` (Beispieldaten für `?test=1&demo=1`)
 - `js/early.js`: klassisches Skript im `<head>` nach `config.js`: Theme vor dem ersten Zeichnen, Content-Security-Policy
 - `js/games.js`: Spiele für den Spiele-Schalter (Region, Generation, Dex-Bereich, Standard-Routen, Level-Caps)

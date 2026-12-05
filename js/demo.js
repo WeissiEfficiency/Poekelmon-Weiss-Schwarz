@@ -1,7 +1,7 @@
 // Beispieldaten für den Testmodus (index.html?test=1&demo=1): ein laufender Run mitten im Spiel und drei frühere Runs,
 // damit Team, Friedhof, Level-Caps und Auswertung etwas zeigen. Wird bei jedem Laden frisch angelegt, nie gespeichert
 // außerhalb des Browsers. Erfundene Spielernamen; die Pokémon sind beliebig gemischt wie in einem Randomizer.
-import {GAME,IDX,NO_DEATHS,P,defMeta,perPlayer} from "./state.js?v=202612052033";
+import {GAME,IDX,NO_DEATHS,P,defMeta,perPlayer} from "./state.js?v=202612052038";
 
 var NAMES=["Alex","Bea","Chris","Dana","Eli","Fynn"];
 /* je Route: Spitzname, Pokémon je Spieler (bis 6), Zustand, Level im Team; Tod: wer getötet hat, bei wem, Ursache */

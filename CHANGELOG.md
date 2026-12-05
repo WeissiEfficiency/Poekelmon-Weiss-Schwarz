@@ -4,6 +4,8 @@
 
 ### Hinzugefügt
 - Nacht-Design: Pokédex in dunkel, wählbar im Design-Umschalter (nur Admin). Pokédex selbst bleibt hell, auch wenn das Gerät im Dunkelmodus ist.
+- Design Game Boy: vier Grüntöne wie der alte Bildschirm, Pixelschrift, Punktraster; Sprites und Typen werden grün eingefärbt.
+- Design Pokémon-Center: Weiß, Rot und Rosa mit Kreuzen im Hintergrund, eigene Sprüche; der Friedhof heißt dort „Behandlung fehlgeschlagen“.
 - Spielfarben: Kopf und Akzentfarbe im Pokédex-Design richten sich nach dem gewählten Spiel (Schwarz/Weiß schwarz mit blauem Akzent, Rot/Blau rot-blau, Gelb gelb, Karmesin/Purpur rot-lila usw.).
 
 ## 2026-12-05 (Modernisierung)

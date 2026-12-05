@@ -1,9 +1,9 @@
 // Pokémon-Suche, Sprites, Shinys, Entwicklungen und die Vorschlagsliste unter den Eingabefeldern.
-import {GAME} from "./state.js?v=202612052033";
-import {el} from "./util.js?v=202612052033";
-import {onCellInput} from "./app.js?v=202612052033";
-import {FORMS,wkPick} from "./weak.js?v=202612052033";
-import {shinySeen} from "./eggs.js?v=202612052033";
+import {GAME} from "./state.js?v=202612052038";
+import {el} from "./util.js?v=202612052038";
+import {onCellInput} from "./app.js?v=202612052038";
+import {FORMS,wkPick} from "./weak.js?v=202612052038";
+import {shinySeen} from "./eggs.js?v=202612052038";
 /* ---------- Pokémon-Suche ---------- */
 export function norm(s){return String(s).toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").replace(/♀/g,"w").replace(/♂/g,"m").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]/g,"")}
 export function simp(s){return s.replace(/ph/g,"f").replace(/th/g,"t").replace(/ck/g,"k").replace(/c/g,"k").replace(/qu/g,"kw").replace(/y/g,"i").replace(/v/g,"f").replace(/z/g,"s").replace(/x/g,"ks").replace(/h/g,"").replace(/(.)\1+/g,"$1")}

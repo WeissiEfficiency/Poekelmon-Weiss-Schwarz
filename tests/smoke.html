@@ -300,6 +300,12 @@ async function run(){
   ok(R.getAttribute("data-theme")==="lovecraft"&&!R.hasAttribute("data-dark"),"Lovecraft ohne Nacht-Schalter");
   tb("pokedex").click();
   ok(!R.hasAttribute("data-dark"),"Pokédex bleibt hell");
+  tb("gameboy").click();
+  ok(R.getAttribute("data-theme")==="gameboy"&&$("#h-gr").textContent==="Friedhof","Game Boy");
+  tb("center").click();
+  ok(R.getAttribute("data-theme")==="center"&&$("#h-gr").textContent==="Behandlung fehlgeschlagen","Pokémon-Center: Friedhof heißt „Behandlung fehlgeschlagen“");
+  tb("pokedex").click();
+  ok($("#h-gr").textContent==="Friedhof","zurück zu Pokédex: wieder „Friedhof“");
   try{localStorage.removeItem("soullink-theme")}catch(e){}
 }
 

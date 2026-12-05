@@ -1,8 +1,8 @@
 // Easter Eggs und Deko: Shinys, Wanderer, Töne, Meilensteine, Jahreszeiten, Geister, Kerzen, Konami-Code.
-import {caps,IDX,NP,S,TEST} from "./state.js?v=202612052033";
-import {$,el,reducedMotion,toast} from "./util.js?v=202612052033";
-import {badgeCount,bioName,candles,cellOf,loaded,nickOf,pname,renderAll,renderStats,routesLoaded,runState,setBiome,sorted,status,teamIds,totalOf,tt} from "./app.js?v=202612052033";
-import {dexOf,isShiny,shinyKey,setAllShiny,spriteUrl,walkUrl} from "./search.js?v=202612052033";
+import {caps,IDX,NP,S,TEST} from "./state.js?v=202612052038";
+import {$,el,reducedMotion,toast} from "./util.js?v=202612052038";
+import {badgeCount,bioName,candles,cellOf,loaded,nickOf,pname,renderAll,renderStats,routesLoaded,runState,setBiome,sorted,status,teamIds,totalOf,tt} from "./app.js?v=202612052038";
+import {dexOf,isShiny,shinyKey,setAllShiny,spriteUrl,walkUrl} from "./search.js?v=202612052038";
 /* ---------- Easter Eggs: Hinweis, Shiny, Wanderer, Konami-Code ----------
    Alles nur Anzeige auf diesem Gerät: nichts davon wird in die Datenbank geschrieben, läuft also im Firebase-,
    Artifact- und Lokal-Modus gleich. Zähler und Schalter liegen in localStorage. */

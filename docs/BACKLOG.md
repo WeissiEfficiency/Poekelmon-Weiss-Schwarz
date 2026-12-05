@@ -38,7 +38,7 @@ Seite ist fertig und läuft auf GitHub Pages mit Firebase (Firestore, Regeln aus
 | T-028 | Review 2026-12-05: Run-Status-Schalter, breites Layout mit Seitenleiste, kompakte Routen, aktuelle Route, Enter-Navigation, Rückgängig, Level ±, Speicherfehler sichtbar, sicherer neuer Run, Typ-Warnung raus | mittel | erledigt | M2 |
 | T-029 | `js/app.js` aufteilen (Easter Eggs/Animationen und Schwächen-Karte in eigene Dateien), Review 2026-12-05 | niedrig | erledigt (ES-Module) | M2 |
 | T-030 | Modernisierung: ES-Module, Firebase modular, Container Queries, View Transitions, CSP, Diagramme in der Auswertung, Befehlsleiste Strg+K | mittel | erledigt (Google-Anmeldung nach dem Deploy einmal prüfen) | M2 |
-| T-031 | Designs: Nacht (Pokédex dunkel, nur auf Wahl) und Spielfarben je Spiel | mittel | erledigt | M2 |
+| T-031 | Designs: Nacht (Pokédex dunkel, nur auf Wahl), Game Boy, Pokémon-Center und Spielfarben je Spiel | mittel | erledigt | M2 |
 | T-024 | Weitere Easter Eggs: Geister im Friedhof, wilde Begegnung im Gras, Kerze mit F, Meilensteine (100. Tod, Run 50), Termine (Halloween, Dezember, Pokémon Day), Pokéball zehnmal antippen (auch als Handy-Ersatz für den Konami-Code) | niedrig | erledigt bis auf „wilde Begegnung im Gras“ | M2 |
 | T-009 | Google-E-Mails der Mitspieler unter „Schreibrechte“ eintragen | hoch | erledigt | M1 |
 

@@ -1,9 +1,9 @@
 // Befehlsleiste (Strg+K oder Knopf „Befehle“): zu einer Route oder einem Bereich springen, einen Tod eintragen,
 // Ansicht und Deko umschalten. Ein <dialog> mit showModal(): liegt über allem, Esc schließt, der Fokus bleibt darin.
-import {IDX} from "./state.js?v=202612052033";
-import {$,el} from "./util.js?v=202612052033";
-import {canWrite,cellOf,jumpCur,nickOf,openRow,pname,renderList,setView,sorted,status,ui} from "./app.js?v=202612052033";
-import {norm} from "./search.js?v=202612052033";
+import {IDX} from "./state.js?v=202612052038";
+import {$,el} from "./util.js?v=202612052038";
+import {canWrite,cellOf,jumpCur,nickOf,openRow,pname,renderList,setView,sorted,status,ui} from "./app.js?v=202612052038";
+import {norm} from "./search.js?v=202612052038";
 
 var dlg=el("dialog",{class:"cmdk","aria-label":"Befehlsleiste"});
 var inp=el("input",{type:"text",class:"cmdq",placeholder:"Route, Bereich oder Befehl … (z. B. „tod route 6“)","aria-label":"Befehl suchen",
