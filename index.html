@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="de" data-theme="pokedex" data-v="202612050045">
+<html lang="de" data-theme="pokedex" data-v="202612051500">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Soul Link</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Crimson+Pro:wght@400;500;600;700&family=Tiny5&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612050045">
+<link rel="stylesheet" href="css/style.css?v=202612051500">
 <script>/* Theme vor dem ersten Zeichnen setzen (Standard Pokédex; andere Wahl nur für den Admin, prüft js/app.js nach der Anmeldung) */try{var t=localStorage.getItem("soullink-theme");if(t==="pastell"||t==="lovecraft")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body class="gated">
@@ -53,23 +53,24 @@
           <div class="stepper big"><button type="button" class="stp" id="runNoM" aria-label="Run-Nummer verringern">−</button><input type="text" inputmode="numeric" id="runNo" aria-labelledby="runNoL"><button type="button" class="stp" id="runNoP" aria-label="Run-Nummer erhöhen">+</button></div></div>
         <div class="capnow"><span>Level-Cap</span><b id="capLv">–</b><span id="capWho"></span></div>
       </div>
-      <div class="field"><span class="lbl">Status</span>
-        <div class="runstat"><span class="chip run" id="runChip">Läuft</span><button type="button" class="btn" id="runLost">Run verloren</button><button type="button" class="btn" id="runWon" hidden title="Nur für dich sichtbar">Run gewonnen</button><button type="button" class="btn" id="runBack" hidden>Doch nicht verloren</button></div>
+      <div class="field"><span class="lbl" id="runStL">Status</span>
+        <div class="seg runseg" id="runSeg" role="group" aria-labelledby="runStL">
+          <button type="button" data-v="run" aria-pressed="true">Läuft</button><button type="button" data-v="lost" aria-pressed="false">Verloren</button><button type="button" data-v="won" aria-pressed="false">Gewonnen</button></div>
         <p class="note" id="runHint" style="margin:0"></p></div>
+      <div class="runend" id="runEnd" hidden>
+        <div class="field"><span class="lbl" id="endersL">Wer hat ihn gegen die Wand gefahren?</span>
+          <div class="chips" id="enders" role="group" aria-labelledby="endersL"></div></div>
+        <div class="field"><label for="runWhere">Wo / gegen wen</label><input type="text" id="runWhere" placeholder="z. B. Turner, Route 6"></div>
+        <div class="field"><label for="runCause">Ursache</label><input type="text" id="runCause" placeholder="z. B. Crit, Fehlklick"></div>
+      </div>
       <div class="runline" id="runLine" aria-live="polite"></div>
-      <button type="button" class="btn solid" id="newRun" hidden>Neuer Run starten</button>
+      <button type="button" class="btn solid big" id="newRun" hidden>Neuer Run starten</button>
       <div class="field gamebox" id="gameBox" hidden><label class="lbl" for="gameSel">Spiel (nur für dich sichtbar)</label><select id="gameSel"></select><p class="note" id="gameNote" style="margin:0"></p></div>
     </div>
     <div>
       <div class="tw0"><table class="tally"><thead><tr><th>Spieler</th><th>Run</th><th>Death</th><th>Encounter</th></tr></thead><tbody id="tally"></tbody></table></div>
-      <p class="note">Run = Run beendet. Death = Pokémon im Kampf gefallen. Encounter = Encounter getötet. Grüne Zahl: davon im aktuellen Run. Ist der Run verloren oder gewonnen, erscheint „Neuer Run starten“: speichert den Run in der Auswertung, übernimmt die Zahlen und leert Routen und Level-Caps.</p>
+      <p class="note">Run = Run beendet. Death = Pokémon im Kampf gefallen. Encounter = Encounter getötet. Grüne Zahl: davon im aktuellen Run. Steht der Status auf Verloren oder Gewonnen, startet der Knopf links den nächsten Run: Er speichert den Run in der Auswertung, übernimmt die Zahlen und leert Routen und Level-Caps.</p>
     </div>
-  </div>
-  <div class="card runend" id="runEnd" hidden>
-    <div class="field"><span class="lbl">Run beendet von</span>
-      <div class="chips" id="enders" role="group" aria-label="Run beendet von"></div></div>
-    <div class="field"><label for="runWhere">Wo / gegen wen</label><input type="text" id="runWhere" placeholder="z. B. Turner, Route 6"></div>
-    <div class="field"><label for="runCause">Ursache</label><input type="text" id="runCause" placeholder="z. B. Crit, Fehlklick"></div>
   </div>
 </section>
 
@@ -126,7 +127,9 @@
       <button type="button" data-v="dead">Tot</button>
       <button type="button" data-v="miss">Verpasst</button>
     </div>
-    <div class="grow"><label class="lbl" for="q" style="position:absolute;left:-9999px">Suchen</label><input type="text" id="q" placeholder="Route, Spitzname oder Pokémon suchen"></div>
+    <button type="button" class="btn tgl" id="compBtn" aria-pressed="true" title="Gespielte Routen nur als schmale Zeile, ▾ klappt eine auf">Kompakt</button>
+    <button type="button" class="btn" id="curBtn" hidden title="Zur ersten noch offenen Route springen">⤵ Aktuelle Route</button>
+    <div class="grow"><label class="lbl" for="q" style="position:absolute;left:-9999px">Suchen</label><input type="text" id="q" placeholder="Route, Spitzname oder Pokémon suchen (Taste /)"></div>
   </div>
   <div class="list" id="list"></div>
   <div class="tools listfoot" id="listFoot"><button type="button" class="btn solid" id="addBtn">Route hinzufügen</button><button type="button" class="btn" id="moreBtn" aria-expanded="false" hidden>Alle Routen zeigen</button></div>
@@ -198,11 +201,11 @@
 <footer>✓ lebt, ✕ tot, ∅ nicht gefangen. Stirbt ein Pokémon, sterben die verbundenen mit und zählen als ein Encounter. Nicht gefangen (∅) zählt genauso: Der Link ist verloren, die verbundenen Pokémon sterben mit, und jeder, der nicht gefangen hat, bekommt einen Encounter. Der Spitzname gilt für alle Pokémon eines Links. Wer den Encounter getötet hat und bei wem das Pokémon im Kampf gefallen ist (Death), trägst du beim toten Link ein. Extra-Encounter wie Fossilien zählen nur, wenn alle eins gefunden haben (｡•̀ᴗ-)✧</footer>
 </main>
 
-<script src="config.js?v=202612050045"></script>
-<script src="js/games.js?v=202612050045"></script>
-<script src="js/pokemon.js?v=202612050045"></script>
-<script src="js/evo.js?v=202612050045"></script>
-<script src="js/types.js?v=202612050045"></script>
-<script src="js/app.js?v=202612050045"></script>
+<script src="config.js?v=202612051500"></script>
+<script src="js/games.js?v=202612051500"></script>
+<script src="js/pokemon.js?v=202612051500"></script>
+<script src="js/evo.js?v=202612051500"></script>
+<script src="js/types.js?v=202612051500"></script>
+<script src="js/app.js?v=202612051500"></script>
 </body>
 </html>

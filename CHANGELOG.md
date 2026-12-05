@@ -11,7 +11,19 @@
 - Töne: eigene, im Browser erzeugte Klänge für Fang, Entwicklung, Orden, Tod, Shiny, Kerze und Meilensteine. Standardmäßig aus, Knopf „Töne an“ unten (pro Gerät).
 - Easter Eggs: Schnee im Dezember und Mützen auf den Wanderern, Geister-Wanderer ab 24. Oktober, Konfetti am Pokémon Day (27. Februar), Geister toter Pokémon im Friedhof, Kerze mit F (oder Doppelklick auf ein Grab), zehnmal den Pokéball im Kopf antippen (wie der Konami-Code, auch am Handy), Meilensteine (jeder 100. Tod, Run 50, 100, …, erster Sieg ohne Tod).
 
+- Breite Bildschirme (ab 1500 px): Die Seite nutzt die ganze Breite. Level-Caps, Überblick, Spieler und Team stehen rechts in einer mitlaufenden Seitenleiste, Routen und der Rest links. Über die Griffe ⠿ lassen sich Bereiche zwischen den Spalten verschieben (pro Gerät gemerkt).
+- Kompakte Routen: Fertig gespielte Routen schrumpfen auf eine Zeile (Nummer, Ort, Bilder, Namen, Team-Stern). Ein Klick irgendwo auf die Zeile klappt sie auf (Cursor steht dann im Feld des angeklickten Spielers, z. B. um einen Tod einzutragen), „▴ Zuklappen“ macht sie wieder schmal. Knopf „Kompakt“ in der Werkzeugleiste schaltet das ab (pro Gerät).
+- Aktuelle Route: Die erste noch offene Route ist umrandet; „⤵ Aktuelle Route“ springt hin und setzt den Cursor ins erste leere Feld. Beim Öffnen springt die Seite einmal dorthin.
+- Eintragen mit Enter: Enter übernimmt den Vorschlag und springt zum nächsten Spieler, nach dem letzten zur nächsten Route. Enter im Spitznamen springt zum ersten Pokémon.
+- Rückgängig: Nach einem Tod (oder Verpasst/Wiederbeleben) bietet der Hinweis 8 Sekunden lang „Rückgängig“ an.
+- Level im Team mit − und + (oder Pfeil hoch/runter) und Abstand zum nächsten Cap („4 bis Cap“, „= Cap“, „+3 über Cap“).
+- Taste / springt in die Suche.
+- Speicherfehler fallen auf: Lehnt Firestore ab oder bricht die Verbindung, erscheint ein Hinweis (bei abgelehnten Rechten mit dem Tipp, die Firestore-Regeln neu zu veröffentlichen), die Statusanzeige bleibt auf Warnung, bis wieder etwas gespeichert ist.
+
 ### Geändert
+- Run-Kasten links neu: ein Schalter „Läuft / Verloren / Gewonnen“ statt verstreuter Knöpfe („Run verloren“, „Doch nicht verloren“ …). Bei „Verloren“ erscheinen direkt darunter Schuldige, Ort und Ursache, darunter „▶ Run N starten“ (zweimal tippen). „Gewonnen“ sieht nur der Admin bzw. der Lokal-Modus.
+- Neuer Run setzt erst zurück, wenn der Verlauf gespeichert ist; schlägt das fehl, bleibt alles stehen. Doppeltes Tippen legt keinen zweiten Verlaufseintrag an.
+- Hinweis „gleicher Primärtyp im Team“ entfernt (spielt nach euren Regeln keine Rolle); die Team-Leiste warnt nur noch bei Level über dem Cap.
 - Der Knopf „Wanderer aus“ heißt jetzt „Deko aus“ und schaltet auch Schnee und Geister ab.
 
 ## 2026-12-04

@@ -96,7 +96,7 @@ Wer nicht freigeschaltet ist, sieht nur eine Willkommensseite.
 ## Später ändern
 
 - **Spieleranzahl**: `python tools/setup.py --players 4`, committen, pushen. Neue Spieler bekommen leere Spalten. Bei weniger Spielern bleiben die Daten der übrigen erhalten, werden aber nicht angezeigt. Die Regeln erlauben bis zu 6 Spieler und müssen dafür nicht neu veröffentlicht werden.
-- **Spiel**: im Run-Kasten unter **Spiel** (nur für den Admin sichtbar). Solange im Run nichts eingetragen ist, gilt es sofort, sonst ab **Neuer Run starten**. Routen und Level-Caps sind ein Vorschlag und lassen sich auf der Seite ändern.
+- **Spiel**: im Run-Kasten unter **Spiel** (nur für den Admin sichtbar). Solange im Run nichts eingetragen ist, gilt es sofort, sonst ab dem nächsten Run (**▶ Run … starten**). Routen und Level-Caps sind ein Vorschlag und lassen sich auf der Seite ändern.
 - **Admin wechseln**: `python tools/setup.py --admin NEUE-UID`, pushen, Regeln neu veröffentlichen.
 - **Regeln nach einem Update**: Ändert sich `firestore.rules.template`, `python tools/setup.py --rules` ausführen und die neue `firestore.rules` veröffentlichen.
 - **Neue Versionen**: Geänderte Dateien aus der Vorlage übernehmen, außer `config.js`, `firestore.rules` und `backups/` (das sind deine). Bei einem Fork geht das mit **Sync fork**, dabei deine `config.js` behalten. Danach `python tools/setup.py --rules` und die Regeln neu veröffentlichen, falls sich `firestore.rules.template` geändert hat.

@@ -3,7 +3,7 @@
 "use strict";
 /* Versionsschutz: passt index.html nicht zu dieser Datei (Browser-Cache nach einem Deploy), einmal neu laden.
    APP_V setzt tools/bump.py zusammen mit data-v und ?v= in index.html. */
-var APP_V="202612050045";
+var APP_V="202612051500";
 var HTML_V=document.documentElement.getAttribute("data-v");
 if(HTML_V&&HTML_V!==APP_V){try{var rk="soullink-reload-"+HTML_V+"-"+APP_V;if(!sessionStorage.getItem(rk)){sessionStorage.setItem(rk,"1");location.reload();return}}catch(e){}}
 /* Spieler: Anzahl aus config.js (playerCount, 2 bis 6, Standard 3). Schlüssel p0 … p5, Namen stehen in meta.players. */
@@ -13,7 +13,7 @@ var P=[],IDX=[],DEF=[],MARK=["●","■","▲","◆","★","✚"].slice(0,NP);
 for(var pi=0;pi<NP;pi++){P.push("p"+pi);IDX.push(pi);DEF.push("Spieler "+(pi+1))}
 var NUMW=["","","zweit","dritt","viert","fünft","sechst"][NP], NUMC=["","","Zwei","Drei","Vier","Fünf","Sechs"][NP];
 /* Spiele: Daten in js/games.js (Routen, Level-Caps, Region, Dex-Bereich). Das aktuelle Spiel steht in meta.game
-   (fehlt = Schwarz/Weiß). Der Admin wählt; gilt sofort, solange nichts eingetragen ist, sonst ab „Neuer Run starten“ (meta.nextGame). */
+   (fehlt = Schwarz/Weiß). Der Admin wählt; gilt sofort, solange nichts eingetragen ist, sonst ab dem nächsten Run (meta.nextGame). */
 var GAMES=window.SOULLINK_GAMES;
 function gameId(g){g=g===undefined?S.meta.game:g;return g&&GAMES.byId[g]?g:GAMES.def}
 function GAME(g){return GAMES.byId[gameId(g)]}
@@ -32,7 +32,7 @@ var store=null, mode="local", canWrite=true, loaded=false, routesLoaded=false;
 var TEST=/[?&]test=1(&|$)/.test(location.search);
 var auth=null, authUser=null, isAdmin=false, authKnown=false;   // nur im Firebase-Modus
 var pend=new Map(), busy=new Set(), inflight=new Map(), metaPend=null, metaBusy=false, metaInflight=null, timers=new Map(), metaTimer=null;
-var ui={filter:"all",q:"",view:"edit",showAll:false,anaGame:"all"};
+var ui={filter:"all",q:"",view:"edit",showAll:false,anaGame:"all",open:new Set()};   // open: gespielte Routen, die trotz „Kompakt“ aufgeklappt sind
 var $=function(id){return document.getElementById(id)};
 
 function el(tag,attrs,kids){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="text")e.textContent=attrs[k];else if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k]);}(kids||[]).forEach(function(c){e.appendChild(c)});return e}
@@ -190,16 +190,23 @@ function patchRoute(id,part,delay){
 async function flush(id){
   if(!store||busy.has(id)||!pend.has(id))return;
   var p=pend.get(id);pend.delete(id);busy.add(id);inflight.set(id,p);
-  try{await store.merge("routes/"+id,p)}catch(e){setSync("warn","Speichern fehlgeschlagen")}
+  try{await store.merge("routes/"+id,p);saveOk()}catch(e){saveFailed(e)}
   busy.delete(id);inflight.delete(id);if(pend.has(id))flush(id);
 }
+/* Speicherfehler: Status oben und ein Hinweis, damit eine verschwundene Eingabe auffällt. Klappt das nächste Speichern,
+   springt der Status zurück. permission-denied heißt fast immer: Feld fehlt in den veröffentlichten Firestore-Regeln. */
+var saveFail=false;
+function saveFailed(e,what){
+  what=what||"Speichern fehlgeschlagen";saveFail=true;setSync("warn",what);
+  toast(e&&e.code==="permission-denied"?"⚠ Firestore hat das Speichern abgelehnt. Sind die Firestore-Regeln aktuell? (firestore.rules in der Firebase-Konsole neu veröffentlichen)":"⚠ "+what+". Die letzte Änderung ist vielleicht nicht angekommen, bitte prüfen.")}
+function saveOk(){if(saveFail&&loaded){saveFail=false;setSync(mode==="local"?"warn":"live",canWrite?LIVE_LABEL:"Nur Lesen")}}
 function patchMeta(part){
   if(!canWrite)return;dm(S.meta,clone(part));metaPend=dm(metaPend||{},clone(part));
   clearTimeout(metaTimer);metaTimer=setTimeout(flushMeta,450);
 }
 async function flushMeta(){
   if(!store||metaBusy||!metaPend)return;var p=metaPend;metaPend=null;metaBusy=true;metaInflight=p;
-  try{await store.merge("meta/main",p)}catch(e){setSync("warn","Speichern fehlgeschlagen")}
+  try{await store.merge("meta/main",p);saveOk()}catch(e){saveFailed(e)}
   metaBusy=false;metaInflight=null;if(metaPend)flushMeta();
 }
 
@@ -208,8 +215,9 @@ var listEl=$("list"), rowEls=new Map();
 function buildRow(id){
   var row=el("article",{class:"row","data-id":id});
   var info=el("div",{class:"rinfo"});
-  info.appendChild(el("div",{class:"rtop"},[el("span",{class:"no"}),el("span",{class:"pill"}),el("span",{class:"tag",text:"Extra"}),
-    el("button",{type:"button",class:"teamb","data-act":"team","aria-pressed":"false"})]));
+  info.appendChild(el("div",{class:"rtop"},[el("span",{class:"no"}),el("span",{class:"rnm"}),el("span",{class:"pill"}),el("span",{class:"tag",text:"Extra"}),
+    el("button",{type:"button",class:"teamb","data-act":"team","aria-pressed":"false"}),
+    el("button",{type:"button",class:"xp","data-act":"xp","aria-expanded":"true",title:"Route wieder schmal machen",hidden:"",text:"▴ Zuklappen"})]));
   info.appendChild(el("input",{type:"text",class:"rn","aria-label":"Routenname","data-f":"name"}));
   info.appendChild(el("input",{type:"text",class:"rnk",placeholder:"Spitzname","aria-label":"Spitzname (gilt für alle)","data-f":"rnick"}));
   info.appendChild(el("p",{class:"hint"}));
@@ -238,6 +246,25 @@ function buildRow(id){
   row.appendChild(info);row.appendChild(cells);row.appendChild(foot);
   return row;
 }
+/* Kompakt (Knopf „Kompakt“, pro Gerät): gespielte Routen (lebt, tot, verpasst) nur als schmale Zeile, ▾ klappt sie auf.
+   Wird eine Route hier gerade gefangen, bleibt sie kurz offen (Fang-Animation, Spitzname); wird sie tot oder verpasst,
+   bleibt sie offen, bis man sie zuklappt (Encounter, Ursache). Mit dem Fokus in der Zeile ändert sich nichts. */
+var COMPACT_KEY=TEST?"soullink-test-compact":"soullink-compact", openT=new Map(), xpForce=false;
+function compactOn(){try{return localStorage.getItem(COMPACT_KEY)!=="off"}catch(e){return true}}
+function compactRow(row,id,st){
+  var played=st==="alive"||st==="dead"||st==="miss",prev=lastSt.get(id);
+  if(routesLoaded&&prev&&prev!==st&&played){ui.open.add(id);clearTimeout(openT.get(id));
+    if(st==="alive")openT.set(id,setTimeout(function(){ui.open.delete(id);var rr=rowEls.get(id);if(rr)updateRow(rr,id,Array.from(listEl.children).indexOf(rr))},CATCH_WAIT+CATCH_FLY+1800))}
+  var on=compactOn()&&played,c=on&&!ui.open.has(id);
+  if(!xpForce&&row.contains(document.activeElement)&&c!==row.classList.contains("compact"))c=row.classList.contains("compact");
+  row.classList.toggle("compact",c);
+  var xb=row.querySelector(".xp");xb.hidden=!on||c;xb.setAttribute("aria-expanded",String(!c));
+  row.title=c?"Klicken zum Aufklappen":"";
+}
+/* Schmale Zeile öffnen: Klick irgendwo auf die Zeile (Knöpfe wie Team-Stern und Entwickeln wirken direkt) oder Tab in ein Feld; fokussiert das Feld des angeklickten Spielers */
+function openRow(rw,cellEl){var id=rw.getAttribute("data-id");clearTimeout(openT.get(id));ui.open.add(id);
+  xpForce=true;updateRow(rw,id,Array.from(listEl.children).indexOf(rw));xpForce=false;
+  var f=(cellEl&&cellEl.querySelector(".sp"))||rw.querySelector(".cell .sp");if(f&&document.activeElement!==f)f.focus()}
 function fill(inp,val){if(document.activeElement!==inp&&inp.value!==val)inp.value=val}
 function fillSelect(sel){
   if(sel.options.length!==NP+1){sel.textContent="";[["-1","Nicht festgelegt"]].concat(IDX.map(function(i){return[String(i),pname(i)]})).forEach(function(o){sel.appendChild(el("option",{value:o[0],text:o[1]}))})}
@@ -246,6 +273,8 @@ function fillSelect(sel){
 function updateRow(row,id,idx){
   var r=S.routes.get(id);if(!r)return;var st=status(r);
   row.setAttribute("data-st",st);row.setAttribute("data-extra",r.extra?"1":"0");
+  compactRow(row,id,st);
+  row.querySelector(".rnm").textContent=r.name||"";
   row.querySelector(".no").textContent=String(idx+1).padStart(2,"0");
   row.querySelector(".pill").textContent=STL[st];
   row.querySelector(".tag").hidden=!r.extra;
@@ -257,7 +286,7 @@ function updateRow(row,id,idx){
   fill(row.querySelector('[data-f="rnick"]'),nickOf(r));
   row.querySelector(".rm").hidden=!r.custom;
   var tb=row.querySelector(".teamb"),inT=onTeam(r),full=!inT&&teamIds().length>=6;
-  tb.hidden=!(inT||st==="alive");tb.setAttribute("aria-pressed",String(inT));tb.textContent=inT?"★ Im Team":"☆ Ins Team";
+  tb.hidden=!(inT||st==="alive");tb.setAttribute("aria-pressed",String(inT));tb.textContent="";tb.appendChild(el("span",{text:inT?"★":"☆"}));tb.appendChild(el("span",{class:"tbl",text:inT?" Im Team":" Ins Team"}));tb.setAttribute("aria-label",inT?"Im Team":"Ins Team");
   tb.disabled=!canWrite||full;tb.title=full?"Das Team ist voll (6 Links)":"";
   for(var i=0;i<NP;i++){
     var c=row.querySelector('.cell[data-p="'+i+'"]'),d=cellOf(r,i);
@@ -274,8 +303,8 @@ function updateRow(row,id,idx){
 }
 /* ---------- Team, Typen, Dupes ----------
    Team: Haken pro Route (routes/<id>.team), zählt nur bei komplett lebenden Links, höchstens sechs.
-   Typ-Hinweis: pro Spieler zwei Team-Pokémon mit gleichem Primärtyp. Dupe-Hinweis: Familie (Entwicklungsreihe)
-   hat dieser Spieler in einer früheren Route schon gefangen. Beides nur Hinweise, nichts wird gesperrt. */
+   Dupe-Hinweis: Familie (Entwicklungsreihe) hat dieser Spieler in einer früheren Route schon gefangen. Nur ein Hinweis,
+   nichts wird gesperrt. Typ-Überschneidungen im Team sind laut Hausregeln egal, dafür gibt es keinen Hinweis. */
 function onTeam(r){return !!r.team&&status(r)==="alive"}
 function teamIds(){return sorted().filter(function(e){return onTeam(e[1])}).map(function(e){return e[0]})}
 function earlierCatch(i,fam,id){var r0=S.routes.get(id),o0=r0?r0.order||0:0,hit=null;
@@ -301,10 +330,6 @@ function cellExtras(c,r,id,i,d){
   if(routesLoaded&&pic&&old&&old!==dx&&evolvedFrom(old,dx))evolveFx(c,POKE[old-1],d.sp);
 }
 var lastDex=new Map();
-function teamClashes(ids){var out=[];
-  IDX.forEach(function(i){var seen={};ids.forEach(function(id){var r=S.routes.get(id),t0=(typesOfName(cellOf(r,i).sp)||[])[0];if(t0===undefined)return;var t=TYPES[t0];(seen[t]=seen[t]||[]).push(nickOf(r)||r.name||id)});
-    Object.keys(seen).forEach(function(t){if(seen[t].length>1)out.push({i:i,type:t,names:seen[t]})})});
-  return out}
 function renderTeam(){
   /* Während jemand ein Level tippt, nicht neu zeichnen (sonst springt der Cursor raus); gespeichert wird bei „change“. */
   var ae=document.activeElement;if(ae&&ae.tagName==="INPUT"&&$("team").contains(ae))return;
@@ -312,7 +337,6 @@ function renderTeam(){
   var nc=nextCap(),cap=nc?capLv(nc):0,over=[];
   $("teamNote").textContent=ids.length+" von 6 Links";
   if(!ids.length)box.appendChild(el("p",{class:"empty2",text:"Noch kein Link im Team. Bei einer lebenden Route „☆ Ins Team“ anklicken."}));
-  var cl=teamClashes(ids),bad={};cl.forEach(function(c){c.names.forEach(function(n){bad[c.i+"|"+n]=c.type})});
   ids.forEach(function(id){var r=S.routes.get(id),nm=nickOf(r)||r.name||"";
     var card=el("div",{class:"card tm"},[el("div",{class:"tmh"},[el("b",{text:nm}),el("small",{text:nickOf(r)?r.name||"":""})])]);
     IDX.forEach(function(i){var d=cellOf(r,i),dx=dexOf(d.sp),line=el("div",{class:"tmp","data-p":String(i)});
@@ -322,15 +346,17 @@ function renderTeam(){
       line.appendChild(el("div",null,[el("span",{class:"tmn",text:d.sp||pname(i)}),tx.length?tyList(tx,true):el("small",{text:d.sp?"":"Pokémon nicht eingetragen"})]));
       /* Level je Pokémon; über dem nächsten Level-Cap gibt es eine Warnung */
       var li=el("input",{type:"text",inputmode:"numeric",class:"tlvi","data-id":id,"data-p":String(i),"aria-label":"Level "+(d.sp||pname(i))});li.value=d.lv?String(d.lv):"";if(!canWrite)li.disabled=true;
-      line.appendChild(el("label",{class:"tlv"},[el("span",{text:"Lv"}),li]));
+      var stp=function(dd,lb){var x=el("button",{type:"button",class:"tlvs","data-d":String(dd),"data-id":id,"data-p":String(i),"aria-label":"Level "+lb,text:dd>0?"+":"−"});x.disabled=!canWrite;return x};
+      /* Abstand zum nächsten Level-Cap: „+3“ = drüber, „−4“ = noch vier bis zum Cap */
+      var df=cap&&d.lv?d.lv-cap:null;
+      line.appendChild(el("div",{class:"tlv"},[el("span",{text:"Lv"}),el("span",{class:"tlvr"},[stp(-1,"senken"),li,stp(1,"erhöhen")]),
+        el("small",{class:"tcap",text:df===null?"":df>0?"+"+df+" über Cap":df===0?"= Cap":(-df)+" bis Cap"})]));
       if(cap&&d.lv>cap){line.setAttribute("data-over","1");over.push((d.sp||pname(i))+" von "+pname(i)+" ist Level "+d.lv)}
-      if(bad[i+"|"+nm])line.setAttribute("data-clash","1");
       card.appendChild(line)});
     box.appendChild(card)});
   var w=$("teamWarn");w.textContent="";
-  cl.forEach(function(c){w.appendChild(el("div",{text:"⚠ "+pname(c.i)+": "+c.names.join(" und ")+" haben beide den Primärtyp "+c.type+"."}))});
   over.forEach(function(t){w.appendChild(el("div",{text:"⚠ "+t+", über dem Level-Cap "+cap+" ("+nc.name+")."}))});
-  w.hidden=!cl.length&&!over.length;
+  w.hidden=!over.length;
 }
 function matches(r,st){
   if(ui.filter!=="all"&&st!==ui.filter)return false;
@@ -347,14 +373,14 @@ function revealLimit(arr){
 }
 function revealOn(){return ui.filter==="all"&&!ui.q.trim()&&!ui.showAll}
 function renderList(){
-  var arr=sorted(),seen={},shown=0,pos=0,lim=revealLimit(arr),rev=revealOn(),later=0;
+  var arr=sorted(),seen={},shown=0,pos=0,lim=revealLimit(arr),rev=revealOn(),later=0,cur=curRoute(arr);
   arr.forEach(function(e,idx){
     var id=e[0],row=rowEls.get(id);
-    if(!row){row=buildRow(id);rowEls.set(id,row);if(!canWrite)row.querySelectorAll("input,select,button").forEach(function(x){x.disabled=true})}
+    if(!row){row=buildRow(id);rowEls.set(id,row);if(!canWrite)row.querySelectorAll("input,select,button:not(.xp)").forEach(function(x){x.disabled=true})}
     seen[id]=1;updateRow(row,id,idx);
     var vis=matches(e[1],status(e[1]));
     if(vis&&!e[1].custom&&(e[1].order||0)>lim){later++;if(rev)vis=false}
-    row.hidden=!vis;if(vis)shown++;
+    row.hidden=!vis;if(vis)shown++;row.classList.toggle("cur",id===cur);
     if(listEl.children[pos]!==row)listEl.insertBefore(row,listEl.children[pos]||null);
     pos++;
   });
@@ -366,6 +392,19 @@ function renderList(){
   var mb=$("moreBtn"),useful=later>0&&ui.filter==="all"&&!ui.q.trim();mb.hidden=!useful;
   if(useful)mb.textContent=ui.showAll?"Nur bisherige Routen zeigen":"Alle Routen zeigen ("+later+" weitere)";
   mb.setAttribute("aria-expanded",String(ui.showAll));
+  $("curBtn").hidden=!cur||ui.view!=="edit";
+  var cb=$("compBtn");cb.setAttribute("aria-pressed",String(compactOn()));
+  if(cur&&!jumped&&loaded&&routesLoaded){jumped=true;jumpCur(false)}
+}
+/* Aktuelle Route: die erste noch nicht gespielte (offen oder teilweise), ohne das Fossil. Beim ersten Laden springt die Seite
+   einmal dorthin, wenn schon etwas gespielt ist und man noch nicht selbst gescrollt hat. */
+var jumped=false;
+function curRoute(arr){for(var i=0;i<arr.length;i++){var st=status(arr[i][1]);if(!arr[i][1].extra&&(st==="open"||st==="part"))return arr[i][0]}return null}
+function jumpCur(focus){
+  var row=listEl.querySelector(".row.cur");if(!row||row.hidden)return;
+  if(!focus){var any=false;S.routes.forEach(function(r){if(status(r)!=="open")any=true});if(!any||scrollY>40)return}
+  row.scrollIntoView({block:"center",behavior:focus&&!reducedMotion()?"smooth":"auto"});
+  if(focus){var e=Array.prototype.slice.call(row.querySelectorAll(".cell .sp")).filter(function(x){return !x.value})[0]||row.querySelector(".cell .sp");if(e)e.focus({preventScroll:true})}
 }
 
 /* ---------- Fang-Animation ----------
@@ -540,9 +579,16 @@ var lastRunState=null;
 function renderRun(){
   var r=S.meta.run,state=runState();
   fill($("runNo"),String(r.no));
-  var chip=$("runChip");chip.className="chip "+state;chip.textContent={run:"Läuft",lost:"Verloren",won:"Gewonnen"}[state];
-  $("runLost").hidden=state!=="run";$("runWon").hidden=!(state==="run"&&backupAllowed());
-  var back=$("runBack");back.hidden=!(r.status==="lost"||(r.status==="won"&&backupAllowed()));back.textContent=r.status==="won"?"Doch nicht gewonnen":"Doch nicht verloren";$("newRun").hidden=state==="run";
+  /* Status-Schalter: Läuft | Verloren | Gewonnen. Gewonnen von Hand nur für den Admin (sonst automatisch, sobald jede Route
+     gespielt ist); dann lässt sich auch nicht auf „Läuft“ zurückschalten. */
+  var auto=state==="won"&&r.status!=="won",adm=backupAllowed();
+  $("runSeg").setAttribute("data-st",state);
+  $("runSeg").querySelectorAll("button").forEach(function(b){var v=b.getAttribute("data-v");b.setAttribute("aria-pressed",String(v===state));
+    if(v==="won")b.hidden=!adm&&state!=="won";
+    b.disabled=!canWrite||(v==="won"&&!adm)||(v==="run"&&(auto||(r.status==="won"&&!adm)));
+    b.title=v==="run"&&auto?"Alle Routen sind gespielt, der Run ist automatisch gewonnen.":""});
+  var nb=$("newRun");nb.hidden=state==="run";nb.disabled=!canWrite||newRunBusy;
+  if(newRunBusy)nb.textContent="Speichert den Run …";else if(nb.getAttribute("data-sure")!=="1")nb.textContent=newRunLabel(false);
   var left=routesLeft();$("runHint").textContent=state==="run"&&left>0?"Gewonnen ist der Run automatisch, sobald jede Route gespielt ist (noch "+left+(left===1?" Route":" Routen")+").":"";
   if(loaded&&routesLoaded){if(state==="won"&&lastRunState&&lastRunState!=="won")fireworks();lastRunState=state}
   var lost=state==="lost";$("runEnd").hidden=!lost;
@@ -709,7 +755,7 @@ function renderAna(){
   mb.firstChild.textContent="Verpasst gesamt: "+ms;
   mb.appendChild(el("p",{class:"note",text:"Wie oft jemand auf einer Route nicht gefangen hat (gespeicherte Runs und laufender Run). Steckt auch in den Encountern."}));
   tot.appendChild(mb);
-  $("anaNote").textContent=(H.length?H.length+(H.length===1?" Run gespeichert":" Runs gespeichert"):(fg==="all"?"Runs werden ab dem nächsten „Neuer Run starten“ gespeichert":"Noch kein Run gespeichert"))+(fg!=="all"?" · "+GAME(fg).name:"");
+  $("anaNote").textContent=(H.length?H.length+(H.length===1?" Run gespeichert":" Runs gespeichert"):(fg==="all"?"Runs werden gespeichert, sobald ihr den nächsten Run startet":"Noch kein Run gespeichert"))+(fg!=="all"?" · "+GAME(fg).name:"");
   var k=$("anaKpis");k.textContent="";
   var avg=function(f){return H.length?(H.reduce(function(a,h){return a+f(h)},0)/H.length):0};
   var best=H.slice().sort(function(a,b){return (b.badges||0)-(a.badges||0)||(b.links||0)-(a.links||0)})[0];
@@ -761,8 +807,11 @@ function renderBk(){
 function markBackup(){patchMeta({backupAt:new Date().toISOString()});renderBk()}
 
 /* ---------- Neuer Run ---------- */
-function startNewRun(){
-  if(!canWrite||!store)return;
+/* Erst wenn der alte Run in der Auswertung gespeichert ist, werden Routen und Zähler zurückgesetzt. Schlägt das Speichern
+   fehl, bleibt alles stehen (sonst wäre der Run für immer aus der Auswertung verschwunden). */
+var newRunBusy=false;
+async function startNewRun(){
+  if(!canWrite||!store||newRunBusy)return;
   var r=S.meta.run,c={alive:0,dead:0};S.routes.forEach(function(x){var s=status(x);if(s in c)c[s]++});
   var dead=sorted().filter(function(e){return isLost(status(e[1]))}).map(function(e){var x=e[1],st=status(x),mi=IDX.filter(function(i){return cellOf(x,i).st==="miss"});
     return {route:x.name||"",nick:nickOf(x),mons:IDX.map(function(i){return cellOf(x,i).sp}),killer:st==="miss"?(mi.length?mi[0]:-1):(typeof x.killer==="number"?x.killer:-1),deaths:clone(x.deaths||{}),cause:lossCause(x,st)}});
@@ -771,8 +820,11 @@ function startNewRun(){
   var hist={no:+r.no||0,status:runState(),enders:clone(r.enders||{}),where:r.where||"",cause:r.cause||"",endedAt:new Date().toISOString(),badges:badgeCount(),lastCap:nc?nc.name:"alle",links:c.alive+c.dead,deadLinks:dead,perPlayer:per};
   if(S.meta.game)hist.game=S.meta.game;   // ohne gesetztes Spiel: Schwarz/Weiß (und alte Firestore-Regeln bleiben gültig)
   var hid="run"+hist.no+"-"+Date.now().toString(36);
-  S.history.push({id:hid,data:hist});
-  store.set("history/"+hid,hist).catch(function(){setSync("warn","Run-Verlauf nicht gespeichert")});
+  newRunBusy=true;renderRun();
+  try{await store.set("history/"+hid,hist)}
+  catch(e){newRunBusy=false;renderRun();saveFailed(e,"Run-Verlauf nicht gespeichert, nichts zurückgesetzt");return}
+  newRunBusy=false;
+  if(!S.history.some(function(h){return h.id===hid}))S.history.push({id:hid,data:hist});
   var next={tally:tally,run:{no:(+r.no||0)+1,status:"run",enders:NO_DEATHS(),where:"",cause:""}};
   var ng=S.meta.nextGame;
   if(ng&&GAMES.byId[ng]&&ng!==gameId()){patchMeta(next);switchGame(ng);return}
@@ -799,13 +851,29 @@ function onCellInput(t){
   var row=t.closest(".row");updateRow(row,id,Array.from(listEl.children).indexOf(row));renderStats();renderRun();renderTeam();if(wk.types.length)renderWk();
 }
 listEl.addEventListener("input",function(e){var t=e.target;onCellInput(t);if(t.getAttribute("data-f")==="sp")showPk(t)});
-listEl.addEventListener("keydown",function(e){var t=e.target;if(t.getAttribute("data-f")==="sp")pkKeys(e,t)});
+listEl.addEventListener("keydown",function(e){var t=e.target,f=t.getAttribute("data-f");
+  if(f==="sp"){pkKeys(e,t);if(e.key==="Enter"){e.preventDefault();focusNext(t)}}
+  else if(f==="rnick"&&e.key==="Enter"){e.preventDefault();var c0=t.closest(".row").querySelector(".cell .sp");if(c0)c0.focus()}});
+/* Enter im Pokémon-Feld: Vorschlag übernehmen (pkKeys) und zum nächsten Spieler, nach dem letzten in die nächste sichtbare Route */
+function focusNext(t){
+  var row=t.closest(".row"),sps=Array.prototype.slice.call(row.querySelectorAll(".cell .sp")),k=sps.indexOf(t);
+  if(k>-1&&k<sps.length-1){sps[k+1].focus();return}
+  for(var n=row.nextElementSibling;n;n=n.nextElementSibling){if(n.hidden)continue;var nx=n.querySelector(".cell .sp");if(nx){nx.focus();n.scrollIntoView({block:"nearest"});return}}
+  t.blur()}
+listEl.addEventListener("focusin",function(e){var cr=e.target.closest(".row.compact");if(cr&&!e.target.closest("button"))openRow(cr,e.target.closest(".cell"))});
+listEl.addEventListener("focusout",function(e){var row=e.target.closest(".row");if(!row)return;
+  setTimeout(function(){if(row.isConnected&&!row.contains(document.activeElement)){var id=row.getAttribute("data-id");updateRow(row,id,Array.from(listEl.children).indexOf(row))}},150)});
 listEl.addEventListener("focusout",function(e){if(e.target===pkFor)setTimeout(function(){if(document.activeElement!==pkFor)closePk()},120)});
 listEl.addEventListener("change",function(e){
   var t=e.target;if(t.getAttribute("data-f")!=="killer")return;patchRoute(rowsOf(t),{killer:+t.value});renderAll();
 });
 listEl.addEventListener("click",function(e){
+  var cr=e.target.closest(".row.compact");if(cr&&!e.target.closest("button")){openRow(cr,e.target.closest(".cell"));return}
   var b=e.target.closest("button[data-act]");if(!b||b.disabled)return;var id=rowsOf(b),r=S.routes.get(id),act=b.getAttribute("data-act");
+  if(act==="xp"){var rw=b.closest(".row");clearTimeout(openT.get(id));ui.open.delete(id);
+    if(rw.contains(document.activeElement))document.activeElement.blur();
+    xpForce=true;updateRow(rw,id,Array.from(listEl.children).indexOf(rw));xpForce=false;return}
+  var st0=status(r),snap=act==="st"||act==="revive"?undoSnap(r):null;
   if(act==="evo"){
     var ec=b.closest(".cell"),ei=+ec.getAttribute("data-p"),inp=ec.querySelector(".sp"),opts=nextEvos(dexOf(cellOf(r,ei).sp));
     if(opts.length===1){inp.value=POKE[opts[0]-1];onCellInput(inp)}
@@ -836,24 +904,38 @@ listEl.addEventListener("click",function(e){
     if(!r.team&&teamIds().length>=6)return;
     patchRoute(id,{team:!onTeam(r)});
   }else if(act==="rm"){
-    if(b.getAttribute("data-sure")!=="1"){b.setAttribute("data-sure","1");b.textContent="Wirklich entfernen?";return}
-    S.routes.delete(id);pend.delete(id);if(store)store.del("routes/"+id).catch(function(){setSync("warn","Löschen fehlgeschlagen")});
+    if(b.getAttribute("data-sure")!=="1"){b.setAttribute("data-sure","1");b.textContent="Wirklich entfernen?";
+      setTimeout(function(){b.removeAttribute("data-sure");b.textContent="Route entfernen"},6000);return}
+    S.routes.delete(id);pend.delete(id);if(store)store.del("routes/"+id).catch(function(e){saveFailed(e,"Löschen fehlgeschlagen")});
   }
   renderAll();
+  if(snap&&S.routes.has(id)&&status(r)!==st0&&(isLost(status(r))||isLost(st0)))offerUndo(id,r,snap,st0);
 });
+/* Rückgängig: Ein Fehltipp auf ✕ tötet sofort den ganzen Link. Nach jedem Statuswechsel einer Route bietet der Hinweis unten
+   ein paar Sekunden lang „Rückgängig“ an; zurückgeschrieben werden Zustände, „Tod bei“, Encounter und Ursache. */
+function undoSnap(r){var c={};IDX.forEach(function(i){c[P[i]]={st:cellOf(r,i).st}});
+  return {cells:c,deaths:dm(NO_DEATHS(),clone(r.deaths||{})),killer:typeof r.killer==="number"?r.killer:-1,cause:r.cause||""}}
+function offerUndo(id,r,snap,st0){
+  toast((nickOf(r)||r.name||"Route")+": "+STC[status(r)],{label:"Rückgängig",fn:function(){
+    if(!S.routes.has(id))return;patchRoute(id,snap);ui.open.add(id);renderAll();toast((nickOf(r)||r.name||"Route")+": wieder "+STC[st0])}})}
+$("compBtn").addEventListener("click",function(){try{localStorage.setItem(COMPACT_KEY,compactOn()?"off":"on")}catch(e){}ui.open.clear();renderList()});
+$("curBtn").addEventListener("click",function(){jumpCur(true)});
+/* Taste / springt in die Routensuche (nicht in Eingabefeldern) */
+document.addEventListener("keydown",function(e){if(e.key!=="/"||e.ctrlKey||e.metaKey||e.altKey)return;var t=e.target;
+  if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;e.preventDefault();var q=$("q");q.focus();q.select()});
 $("addBtn").addEventListener("click",function(){
   if(!canWrite||!store)return;
   var max=0;S.routes.forEach(function(r){if((r.order||0)>max)max=r.order||0});
   var id="c"+Date.now().toString(36),r={order:Math.floor(max)+1,name:"Neue Route",nick:"",custom:true,team:false,killer:-1,cause:"",deaths:NO_DEATHS(),cells:EMPTY_CELLS()};
   S.routes.set(id,r);setView("edit");renderAll();
-  store.set("routes/"+id,r).catch(function(){setSync("warn","Speichern fehlgeschlagen")});
+  store.set("routes/"+id,r).catch(function(e){saveFailed(e,"Speichern fehlgeschlagen")});
   var row=rowEls.get(id);if(row){var inp=row.querySelector('[data-f="name"]');row.scrollIntoView({block:"center"});inp.focus();inp.select()}
 });
 async function seedRoutes(){
   if(!canWrite||!store)return;$("seedBtn").disabled=true;
   var R=GAME().routes;
   for(var i=0;i<R.length;i++){var d=R[i],r=newRoute(d);
-    S.routes.set(d.id,r);try{await store.set("routes/"+d.id,r)}catch(e){setSync("warn","Speichern fehlgeschlagen")}await sleep(40)}
+    S.routes.set(d.id,r);try{await store.set("routes/"+d.id,r)}catch(e){saveFailed(e,"Speichern fehlgeschlagen")}await sleep(40)}
   $("seedBtn").disabled=false;renderAll();
 }
 function newRoute(d){var r={order:d.order,name:d.name,nick:"",custom:false,team:false,killer:-1,cause:"",deaths:NO_DEATHS(),cells:EMPTY_CELLS()};
@@ -871,8 +953,8 @@ async function switchGame(g){
   old.forEach(function(id){clearTimeout(timers.get(id));pend.delete(id);S.routes.delete(id)});
   var objs=R.map(function(d){var r=newRoute(d);S.routes.set(d.id,r);return r});   // eigene Kopie: ein Snapshot zwischendurch kann S.routes kurz ändern
   ui.showAll=false;renderAll();
-  for(var i=0;i<R.length;i++){try{await store.set("routes/"+R[i].id,objs[i])}catch(e){setSync("warn","Speichern fehlgeschlagen")}await sleep(40)}
-  for(var j=0;j<old.length;j++)if(!keep[old[j]]){try{await store.del("routes/"+old[j])}catch(e){setSync("warn","Löschen fehlgeschlagen")}await sleep(40)}
+  for(var i=0;i<R.length;i++){try{await store.set("routes/"+R[i].id,objs[i])}catch(e){saveFailed(e,"Speichern fehlgeschlagen")}await sleep(40)}
+  for(var j=0;j<old.length;j++)if(!keep[old[j]]){try{await store.del("routes/"+old[j])}catch(e){saveFailed(e,"Löschen fehlgeschlagen")}await sleep(40)}
 }
 function pickGame(g){
   if(!canWrite||!backupAllowed()||!GAMES.byId[g])return;
@@ -889,7 +971,7 @@ function renderGame(){
   document.title="Soul Link "+g.title;$("gameH").textContent=g.title;$("tagline").textContent=tt("tag");
   $("gameBox").hidden=!(canWrite&&backupAllowed());
   fill(gameSel,ng?ng.id:g.id);
-  $("gameNote").textContent=ng?"Gilt ab „Neuer Run starten“. Bis dahin läuft "+g.name+".":"Wechsel gilt sofort, solange im Run nichts eingetragen ist, sonst ab „Neuer Run starten“. Routen und Level-Caps sind ein Vorschlag und lassen sich ändern.";
+  $("gameNote").textContent=ng?"Gilt ab dem nächsten Run („▶ Run … starten“). Bis dahin läuft "+g.name+".":"Wechsel gilt sofort, solange im Run nichts eingetragen ist, sonst ab dem nächsten Run. Routen und Level-Caps sind ein Vorschlag und lassen sich ändern.";
 }
 $("seedBtn").addEventListener("click",seedRoutes);
 $("moreBtn").addEventListener("click",function(){ui.showAll=!ui.showAll;renderList()});
@@ -915,9 +997,11 @@ $("players").addEventListener("input",function(e){var t=e.target,i=t.getAttribut
   if(ui.view==="all")renderAllView()});
 $("runWhere").addEventListener("input",function(){patchMeta({run:{where:this.value}})});
 $("runCause").addEventListener("input",function(){patchMeta({run:{cause:this.value}})});
-$("runLost").addEventListener("click",function(){if(!canWrite)return;patchMeta({run:{status:"lost"}});renderAll()});
-$("runWon").addEventListener("click",function(){if(!canWrite||!backupAllowed())return;patchMeta({run:{status:"won"}});renderAll()});
-$("runBack").addEventListener("click",function(){if(!canWrite)return;patchMeta({run:{status:"run"}});renderAll()});
+$("runSeg").addEventListener("click",function(e){var b=e.target.closest("button");if(!b||b.disabled||!canWrite)return;
+  var v=b.getAttribute("data-v");if(v==="won"&&!backupAllowed())return;
+  if(S.meta.run.status===v||(v==="run"&&runState()==="run"))return;
+  patchMeta({run:{status:v}});renderAll();
+  if(v==="lost"){var w=$("enders").querySelector("button");if(w)w.focus()}});
 
 /* ---------- Feuerwerk beim Sieg (Farben aus dem aktiven Theme) ----------
    Raketen mit Funkenregen, dazu Explosionen als Pixelbild: Pokéball, dann die überlebenden Pokémon (Pikachu als Ersatz). */
@@ -1011,10 +1095,12 @@ $("caps").addEventListener("click",function(e){var b=e.target.closest(".tick");i
 $("caps").addEventListener("change",function(e){var t=e.target;if(t.tagName!=="INPUT")return;var v=parseInt(t.value,10),id=t.getAttribute("data-id");
   if(isNaN(v)||v<1){renderCaps();return}var part={caps:{lv:{}}};part.caps.lv[id]=v;patchMeta(part);renderCaps()});
 var nrTimer;
+function newRunLabel(sure){var ng=S.meta.nextGame&&GAMES.byId[S.meta.nextGame]&&S.meta.nextGame!==gameId()?GAMES.byId[S.meta.nextGame]:null;
+  return (sure?"Wirklich? ":"▶ ")+"Run "+((+S.meta.run.no||0)+1)+(ng?" in "+ng.title:"")+" starten"}
 $("newRun").addEventListener("click",function(){
-  var b=this;
-  if(b.getAttribute("data-sure")!=="1"){b.setAttribute("data-sure","1");var ng=S.meta.nextGame&&GAMES.byId[S.meta.nextGame]&&S.meta.nextGame!==gameId()?GAMES.byId[S.meta.nextGame]:null;b.textContent="Wirklich? Run "+((+S.meta.run.no||0)+1)+(ng?" in "+ng.title:"")+" starten";clearTimeout(nrTimer);nrTimer=setTimeout(function(){b.removeAttribute("data-sure");b.textContent="Neuer Run starten"},6000);return}
-  clearTimeout(nrTimer);b.removeAttribute("data-sure");b.textContent="Neuer Run starten";startNewRun();
+  var b=this;if(b.disabled)return;
+  if(b.getAttribute("data-sure")!=="1"){b.setAttribute("data-sure","1");b.textContent=newRunLabel(true);clearTimeout(nrTimer);nrTimer=setTimeout(function(){b.removeAttribute("data-sure");b.textContent=newRunLabel(false)},6000);return}
+  clearTimeout(nrTimer);b.removeAttribute("data-sure");startNewRun();
 });
 
 /* ---------- Backup ---------- */
@@ -1157,31 +1243,48 @@ var SORT=Array.prototype.slice.call(document.querySelectorAll("main > section > 
 var SORT_DEF=SORT.map(function(s){return s.querySelector(".sec-h > h2").id});
 var sortAnchor=SORT[SORT.length-1].nextElementSibling;   // alles bleibt als Block vor „Schreibrechte“
 function secId(s){return s.querySelector(".sec-h > h2").id}
-function curOrder(){return Array.prototype.slice.call(document.querySelectorAll("main > section")).filter(function(s){return SORT.indexOf(s)>=0}).map(secId)}
+/* Breiter Bildschirm (ab 1500 px): zweispaltig. Bereiche aus SIDE (Standard: Level-Caps, Überblick, Spieler, Team) stehen in
+   einer mitlaufenden Seitenleiste rechts, der Rest links. Wer einen Bereich in die andere Spalte zieht, ändert das pro Gerät.
+   Die Reihenfolge (ordNow) gilt für beide Spalten gemeinsam; schmal stehen wieder alle untereinander. */
+var SIDE_KEY=TEST?"soullink-test-side":"soullink-side", SIDE_DEF=["h-cap","h-kpi","h-pl","h-team"], WIDE=matchMedia("(min-width:1500px)");
+var sideEl=el("aside",{class:"side","aria-label":"Seitenleiste",hidden:""});sortAnchor.parentNode.insertBefore(sideEl,SORT[0]);
+var ordNow=SORT_DEF.slice(), sideNow=SIDE_DEF.slice();
+try{var sv=JSON.parse(localStorage.getItem(SIDE_KEY)||"null");if(Array.isArray(sv))sideNow=sv.filter(function(id){return SORT_DEF.indexOf(id)>=0})}catch(e){}
+function curOrder(){return ordNow.slice()}
+function onSide(id){return WIDE.matches&&sideNow.indexOf(id)>=0}
+function placeSecs(){var w=WIDE.matches;document.querySelector("main").classList.toggle("cols",w);sideEl.hidden=!w;
+  ordNow.forEach(function(id){var sec=$(id).parentNode.parentNode;if(onSide(id))sideEl.appendChild(sec);else sortAnchor.parentNode.insertBefore(sec,sortAnchor)})}
+function layoutDefault(){return ordNow.join()===SORT_DEF.join()&&sideNow.slice().sort().join()===SIDE_DEF.slice().sort().join()}
 function applyOrder(ids){
   var list=ids.filter(function(id){return SORT_DEF.indexOf(id)>=0});
   SORT_DEF.forEach(function(id,i){if(list.indexOf(id)<0)list.splice(Math.min(i,list.length),0,id)});   // neue Bereiche an ihren Standardplatz
-  list.forEach(function(id){sortAnchor.parentNode.insertBefore($(id).parentNode.parentNode,sortAnchor)});
-  $("orderReset").hidden=list.join()===SORT_DEF.join();
+  ordNow=list;placeSecs();
+  $("orderReset").hidden=layoutDefault();
 }
 function saveOrder(){
-  var ids=curOrder();$("orderReset").hidden=ids.join()===SORT_DEF.join();
-  try{if($("orderReset").hidden)localStorage.removeItem(ORDER_KEY);else localStorage.setItem(ORDER_KEY,JSON.stringify(ids))}catch(e){}
+  $("orderReset").hidden=layoutDefault();
+  try{if(ordNow.join()===SORT_DEF.join())localStorage.removeItem(ORDER_KEY);else localStorage.setItem(ORDER_KEY,JSON.stringify(ordNow));
+    if(sideNow.slice().sort().join()===SIDE_DEF.slice().sort().join())localStorage.removeItem(SIDE_KEY);else localStorage.setItem(SIDE_KEY,JSON.stringify(sideNow))}catch(e){}
 }
+WIDE.addEventListener("change",function(){placeSecs();closePk()});
 (function(){
   /* Beim Ziehen bleibt alles stehen, eine Linie zeigt nur, wo der Bereich landet. Verschoben wird erst beim Loslassen,
      sonst springt die Seite unter der Maus (vor allem beim Ziehen nach oben). */
-  var drag=null;   // {sec, y, before}
+  var drag=null;   // {sec, x, y, before, side}
   var line=document.createElement("div");line.className="dropline";line.hidden=true;document.body.appendChild(line);
-  function target(y){   // erster andere Bereich, dessen Mitte unter dem Zeiger liegt (null = ans Ende)
-    var others=curOrder().map(function(id){return $(id).parentNode.parentNode}).filter(function(s){return s!==drag.sec});   // aktuelle, nicht die Standard-Reihenfolge
+  /* Spalte unter dem Zeiger (nur zweispaltig): rechts von der Kante der Seitenleiste = Seitenleiste */
+  function colRect(sd){var m=document.querySelector("main").getBoundingClientRect();if(!WIDE.matches)return {left:m.left+16,width:m.width-32,top:m.top};
+    var a=sideEl.getBoundingClientRect();return sd?{left:a.left,width:a.width,top:a.top}:{left:m.left+16,width:a.left-m.left-40,top:m.top}}
+  function target(y){   // erster andere Bereich der Spalte, dessen Mitte unter dem Zeiger liegt (null = ans Ende der Spalte)
+    var others=curOrder().filter(function(id){return onSide(id)===drag.side}).map(function(id){return $(id).parentNode.parentNode}).filter(function(s){return s!==drag.sec});   // aktuelle, nicht die Standard-Reihenfolge
     for(var i=0;i<others.length;i++){var r=others[i].getBoundingClientRect();if(y<r.top+r.height/2)return {before:others[i],top:r.top}}
-    return {before:null,top:others[others.length-1].getBoundingClientRect().bottom+26};
+    return {before:null,top:others.length?others[others.length-1].getBoundingClientRect().bottom+26:colRect(drag.side).top+14};
   }
   function show(){
-    var t=target(drag.y),m=document.querySelector("main").getBoundingClientRect();
+    drag.side=WIDE.matches&&drag.x>=sideEl.getBoundingClientRect().left-12;
+    var t=target(drag.y),c=colRect(drag.side);
     drag.before=t.before;
-    line.style.top=Math.round(t.top-14)+"px";line.style.left=Math.round(m.left+16)+"px";line.style.width=Math.round(m.width-32)+"px";
+    line.style.top=Math.round(t.top-14)+"px";line.style.left=Math.round(c.left)+"px";line.style.width=Math.round(c.width)+"px";
     line.hidden=false;
   }
   function tick(){   // am Rand mitscrollen, solange gezogen wird
@@ -1190,16 +1293,20 @@ function saveOrder(){
     if(v){scrollBy(0,v);show()}
     requestAnimationFrame(tick);
   }
-  function onMove(e){if(drag){drag.y=e.clientY;show()}}
+  function onMove(e){if(drag){drag.x=e.clientX;drag.y=e.clientY;show()}}
   function end(e){
     if(!drag)return;
-    if(e.type==="pointerup"){drag.y=e.clientY;show()}   // Stelle beim Loslassen zählt, auch wenn die letzte Bewegung fehlt
+    if(e.type==="pointerup"){drag.x=e.clientX;drag.y=e.clientY;show()}   // Stelle beim Loslassen zählt, auch wenn die letzte Bewegung fehlt
     var d=drag;drag=null;line.hidden=true;
     d.sec.classList.remove("dragging");document.body.classList.remove("sorting");
     removeEventListener("pointermove",onMove);removeEventListener("pointerup",end);removeEventListener("pointercancel",end);
     if(e.type!=="pointerup")return;
-    var ref=d.before||sortAnchor;
-    if(ref!==d.sec&&d.sec.nextElementSibling!==ref){ref.parentNode.insertBefore(d.sec,ref);saveOrder();d.sec.scrollIntoView({block:"nearest"})}
+    /* neue Reihenfolge: vor dem Ziel, sonst hinter den letzten Bereich der Zielspalte; Spalte merken (nur zweispaltig) */
+    var id=secId(d.sec),ord=curOrder().filter(function(x){return x!==id}),col=ord.filter(function(x){return onSide(x)===d.side});
+    var at=d.before?ord.indexOf(secId(d.before)):col.length?ord.indexOf(col[col.length-1])+1:ord.length;
+    ord.splice(at,0,id);
+    if(WIDE.matches){sideNow=sideNow.filter(function(x){return x!==id});if(d.side)sideNow.push(id)}
+    if(ord.join()!==curOrder().join()||onSide(id)!==d.wasSide){applyOrder(ord);saveOrder();d.sec.scrollIntoView({block:"nearest"})}
   }
   SORT.forEach(function(sec){
     var g=document.createElement("button");
@@ -1209,7 +1316,7 @@ function saveOrder(){
     sec.querySelector(".sec-h").appendChild(g);
     g.addEventListener("pointerdown",function(e){
       if(e.button||drag)return;e.preventDefault();
-      drag={sec:sec,y:e.clientY,before:null};sec.classList.add("dragging");document.body.classList.add("sorting");
+      drag={sec:sec,x:e.clientX,y:e.clientY,before:null,side:false,wasSide:onSide(secId(sec))};sec.classList.add("dragging");document.body.classList.add("sorting");
       try{g.setPointerCapture(e.pointerId)}catch(x){}   // Bereich bleibt beim Ziehen im DOM, Capture hält also
       addEventListener("pointermove",onMove);addEventListener("pointerup",end);addEventListener("pointercancel",end);
       show();requestAnimationFrame(tick);
@@ -1222,7 +1329,7 @@ function saveOrder(){
       e.preventDefault();applyOrder(ord);saveOrder();g.focus();g.scrollIntoView({block:"nearest"});
     });
   });
-  $("orderReset").addEventListener("click",function(){applyOrder(SORT_DEF);saveOrder()});
+  $("orderReset").addEventListener("click",function(){sideNow=SIDE_DEF.slice();applyOrder(SORT_DEF);saveOrder()});
   var saved=[];try{saved=JSON.parse(localStorage.getItem(ORDER_KEY)||"[]")}catch(e){}
   applyOrder(Array.isArray(saved)?saved:[]);
 })();
@@ -1250,10 +1357,13 @@ setTheme(themeName(),false);
    Artifact- und Lokal-Modus gleich. Zähler und Schalter liegen in localStorage. */
 var SHINY_KEY=TEST?"soullink-test-shinies":"soullink-shinies", WALK_KEY=TEST?"soullink-test-walk":"soullink-walk";
 var toastEl=null, toastT=null;
-function toast(msg){
+/* act = {label, fn}: Knopf im Hinweis (z. B. „Rückgängig“), verschwindet mit dem Hinweis */
+function toast(msg,act){
   if(!toastEl){toastEl=el("div",{class:"toast",role:"status","aria-live":"polite"});document.body.appendChild(toastEl)}
-  toastEl.textContent=msg;toastEl.hidden=false;toastEl.classList.remove("show");void toastEl.offsetWidth;toastEl.classList.add("show");
-  clearTimeout(toastT);toastT=setTimeout(function(){toastEl.hidden=true},6000)}
+  toastEl.textContent=msg;
+  if(act){var tb=el("button",{type:"button",class:"btn tbtn",text:act.label});tb.addEventListener("click",function(){toastEl.hidden=true;act.fn()});toastEl.appendChild(tb)}
+  toastEl.hidden=false;toastEl.classList.remove("show");void toastEl.offsetWidth;toastEl.classList.add("show");
+  clearTimeout(toastT);toastT=setTimeout(function(){toastEl.hidden=true},act?8000:6000)}
 function shinyLabel(key){var k=key.split("|"),r=S.routes.get(k[0])||{},i=+k[1],sp=cellOf(r,i).sp||POKE[+k[2]-1]||"Pokémon";
   return sp+" von "+pname(i)+(r.name?" ("+r.name+")":"")}
 function shinySeen(key){
@@ -1446,11 +1556,17 @@ $("grave").addEventListener("dblclick",function(e){var tr=e.target.closest("tr[d
     if(n>=10){n=0;konami()}})})();
 
 /* Level im Team speichern (bei „change“, also nach dem Tippen); danach Warnungen neu zeichnen, sobald man das Team verlässt. */
+function saveLv(id,pi,v){v=isNaN(v)||v<1?0:Math.min(100,v);var part={};part[P[pi]]={lv:v};patchRoute(id,{cells:part});return v}
 $("team").addEventListener("change",function(e){var t=e.target;if(!t.classList.contains("tlvi")||!canWrite)return;
-  var v=parseInt(t.value,10);v=isNaN(v)||v<1?0:Math.min(100,v);var part={};part[P[+t.getAttribute("data-p")]]={lv:v};
-  patchRoute(t.getAttribute("data-id"),{cells:part});setTimeout(renderTeam,0)});
+  saveLv(t.getAttribute("data-id"),+t.getAttribute("data-p"),parseInt(t.value,10));setTimeout(renderTeam,0)});
 $("team").addEventListener("focusout",function(){setTimeout(renderTeam,0)});
-$("team").addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.classList.contains("tlvi"))e.target.blur()});
+/* Pfeil hoch/runter im Feld oder die Knöpfe −/+: Level um eins ändern und gleich speichern */
+$("team").addEventListener("keydown",function(e){var t=e.target;if(!t.classList.contains("tlvi"))return;
+  if(e.key==="Enter")t.blur();
+  else if((e.key==="ArrowUp"||e.key==="ArrowDown")&&canWrite){e.preventDefault();
+    t.value=String(saveLv(t.getAttribute("data-id"),+t.getAttribute("data-p"),(parseInt(t.value,10)||0)+(e.key==="ArrowUp"?1:-1))||"")}});
+$("team").addEventListener("click",function(e){var b=e.target.closest(".tlvs");if(!b||b.disabled||!canWrite)return;
+  var id=b.getAttribute("data-id"),pi=+b.getAttribute("data-p");saveLv(id,pi,cellOf(S.routes.get(id),pi).lv+(+b.getAttribute("data-d")));renderTeam()});
 
 /* Konami-Code (↑↑↓↓←→←→BA): eine Minute lang ist jedes Pokémon shiny, dazu läuft sofort eines los. Nicht in Eingabefeldern. */
 var KONAMI=["arrowup","arrowup","arrowdown","arrowdown","arrowleft","arrowright","arrowleft","arrowright","b","a"], kPos=0, konamiT=null;

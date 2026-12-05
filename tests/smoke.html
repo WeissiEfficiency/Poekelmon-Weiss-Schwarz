@@ -91,6 +91,9 @@ async function run(){
   ok(await waitFor(function(){return lvSaved()===99}),"Level gespeichert");
   li=$('#team .tlvi[data-p="0"]');li.focus();li.value="";li.dispatchEvent(new W.Event("change",{bubbles:true}));li.blur();
   ok(await waitFor(function(){return lvSaved()===0&&!/über dem Level-Cap/.test(txt("#teamWarn"))}),"Level leeren nimmt die Warnung weg");
+  $('#team .tlvs[data-p="0"][data-d="1"]').click();
+  ok(await waitFor(function(){return lvSaved()===1}),"Knopf + erhöht das Level um eins");
+  ok(/bis Cap/.test(txt('#team .tmp[data-p="0"] .tcap')),"Abstand zum Level-Cap steht neben dem Level ("+txt('#team .tmp[data-p="0"] .tcap')+")");
 
   step="Entwickeln";
   var eb=cell("r01",0).querySelector(".evo");
@@ -132,12 +135,38 @@ async function run(){
   step="Fangen";
   ok(cell("r02",0).querySelector(".spi").hidden,"Bild erst nach dem Fang (Route noch nicht komplett)");
   ok(/^Wartet auf /.test(txt('article.row[data-id="r02"] .wait')),"„Wartet auf …“ zeigt, wer noch fehlt ("+txt('article.row[data-id="r02"] .wait')+")");
+  ok(row("r02").classList.contains("cur")&&!$("#curBtn").hidden,"Route 2 ist als aktuelle Route markiert");
+
+  step="Enter";
+  var e1=cell("r02",1).querySelector(".sp");e1.focus();e1.value="Floi";e1.dispatchEvent(new W.Event("input",{bubbles:true}));
+  e1.dispatchEvent(new W.KeyboardEvent("keydown",{key:"Enter",bubbles:true}));
+  ok(e1.value==="Floink","Enter übernimmt den Vorschlag ("+e1.value+")");
+  ok(D.activeElement===cell("r02",2).querySelector(".sp"),"Enter springt zum nächsten Spieler");
+  D.activeElement.blur();
+
+  step="Kompakt";
+  ok(await waitFor(function(){return row("r01").classList.contains("compact")},7000),"gespielte Route 1 wird zur schmalen Zeile");
+  ok(row("r01").querySelector(".xp").hidden,"schmale Zeile hat keinen Aufklapp-Pfeil");
+  row("r01").querySelector(".rnm").click();
+  ok(!row("r01").classList.contains("compact"),"Klick auf die Zeile klappt sie auf");
+  ok(D.activeElement===cell("r01",0).querySelector(".sp"),"Cursor steht danach im ersten Pokémon-Feld");
+  row("r01").querySelector(".xp").click();
+  ok(row("r01").classList.contains("compact"),"„Zuklappen“ macht sie wieder schmal");
+  cell("r01",1).click();
+  ok(!row("r01").classList.contains("compact")&&D.activeElement===cell("r01",1).querySelector(".sp"),"Klick auf ein Pokémon öffnet die Zeile mit Cursor in dessen Feld");
+  row("r01").querySelector(".xp").click();
 
   step="Tod";
   for(var j=1;j<np;j++)await setCell("r02",j,MONS[j],"alive");
   await setCell("r02",1,"","dead");
   ok(await waitFor(function(){return row("r02").getAttribute("data-st")==="dead"}),"Route 2 tot");
   ok(await waitFor(function(){return $$('article.row[data-id="r02"] .cell[data-v=alive]').length===0}),"verbundene Pokémon sterben mit");
+  var ub=$(".toast .tbtn");
+  ok(!!ub&&/Rückgängig/.test(ub.textContent),"Hinweis bietet „Rückgängig“ an");
+  if(ub)ub.click();
+  ok(await waitFor(function(){return row("r02").getAttribute("data-st")==="alive"}),"Rückgängig holt den Link zurück");
+  await setCell("r02",1,"","dead");
+  ok(await waitFor(function(){return row("r02").getAttribute("data-st")==="dead"}),"wieder tot eingetragen");
   ok(await waitFor(function(){return $$("#grave tr").length===1}),"Friedhof zeigt den Link");
   ok(!!row("r02").querySelector(".tomb"),"Grabstein fällt auf die Route");
   ok(!!$("#grave tr.fresh"),"neues Grab leuchtet im Friedhof");
@@ -174,9 +203,16 @@ async function run(){
   ok(await waitFor(function(){return $(".msb")}),"100. Tod zeigt einen Meilenstein");
   di=$('#tally input[data-t="death"][data-p="0"]');di.value=dv;di.dispatchEvent(new W.Event("change",{bubbles:true}));
 
+  step="Run-Status";
+  $('#runSeg [data-v="lost"]').click();
+  ok(await waitFor(function(){return !$("#newRun").hidden&&!$("#runEnd").hidden}),"„Verloren“ zeigt Wer / Wo / Ursache und den Knopf für den nächsten Run");
+  ok(!!$(".run .l #runEnd")&&/Run 2 starten/.test(txt("#newRun")),"alles im linken Teil des Run-Kastens ("+txt("#newRun")+")");
+  $('#runSeg [data-v="run"]').click();
+  ok(await waitFor(function(){return $("#newRun").hidden&&$("#runEnd").hidden&&$('#runSeg [data-v="run"]').getAttribute("aria-pressed")==="true"}),"„Läuft“ nimmt „Verloren“ zurück");
+
   step="Neuer Run";
-  $("#runLost").click();
-  ok(await waitFor(function(){return !$("#newRun").hidden}),"„Neuer Run starten“ erscheint nach „Run verloren“");
+  $('#runSeg [data-v="lost"]').click();
+  ok(await waitFor(function(){return !$("#newRun").hidden}),"Knopf „Run 2 starten“ erscheint nach „Verloren“");
   $("#newRun").click();await sleep(50);$("#newRun").click();
   ok(await waitFor(function(){return /Verloren/.test(txt("#histBody"))}),"Run steht in der Auswertung");
   ok(await waitFor(function(){return /Verpasst gesamt: 1/.test(txt("#anaTotals"))}),"Auswertung zählt 1× verpasst");
@@ -191,6 +227,12 @@ async function run(){
   ok(/h-run/.test(localStorage.getItem("soullink-test-folded")||""),"Wahl wird auf dem Gerät gemerkt");
   $("#h-run .fold").click();
   ok(!sec.classList.contains("folded")&&$(".card.run").offsetParent!==null,"zweiter Klick klappt wieder auf");
+
+  step="Breit";
+  frame.style.width="1700px";
+  ok(await waitFor(function(){return $("main").classList.contains("cols")&&$("aside.side #h-team")}),"ab 1500 px zwei Spalten, Team in der Seitenleiste");
+  frame.style.width="";
+  ok(await waitFor(function(){return !$("main").classList.contains("cols")&&!$("aside.side #h-team")}),"schmal wieder alles untereinander");
 
   step="Verschieben";
   function order(){return $$("main > section .sec-h > h2[id]").map(function(h){return h.id})}

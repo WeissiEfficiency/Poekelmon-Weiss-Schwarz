@@ -10,9 +10,9 @@ Dashboard für eine Pokémon-Soul-Link-Challenge in den **Pokémon-Hauptspielen 
 - Standard-Routen des Spiels, eigene Routen ergänzbar, Fossil als Extra-Encounter; die Routen erscheinen nacheinander, sobald die vorige eingetragen ist („Alle Routen zeigen“ blendet den Rest ein)
 - Ein Spitzname pro Route (gilt für alle Pokémon des Links), Pokémon pro Spieler optional mit Suche über die deutschen Namen des Spiels (bis zu 1025) (tippfehlertolerant, auch per Dex-Nummer)
 - Sprite und Typen zu jedem eingetragenen Pokémon, Hinweis bei Dupes (gleiche Entwicklungsreihe schon gefangen)
-- Team aus bis zu sechs lebenden Links mit Warnung bei gleichem Primärtyp
+- Team aus bis zu sechs lebenden Links mit Level und Abstand zum nächsten Level-Cap
 - Zustand pro Spieler: lebt, tot, nicht gefangen; stirbt einer oder fängt einer nicht, sterben die verbundenen mit
-- Run verloren per Knopf, gewonnen automatisch, sobald jede Route gespielt ist, oder per Admin-Knopf; Feuerwerk mit den Figuren der überlebenden Pokémon
+- Run-Status per Schalter (Läuft / Verloren / Gewonnen), gewonnen auch automatisch, sobald jede Route gespielt ist, oder per Admin-Knopf; Feuerwerk mit den Figuren der überlebenden Pokémon
 - Beim toten Link: wer den Encounter getötet hat, bei wem das Pokémon im Kampf gefallen ist (Death), Ursache
 - Run-Nummer und Gesamtstand Run, Death, Encounter pro Spieler (zählt automatisch, von Hand änderbar)
 - Level-Caps aller Arenaleiter (bzw. Inselkönige), Top Vier und Champ zum Abhaken
