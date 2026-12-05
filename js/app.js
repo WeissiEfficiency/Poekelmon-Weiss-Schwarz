@@ -3,7 +3,7 @@
 "use strict";
 /* Versionsschutz: passt index.html nicht zu dieser Datei (Browser-Cache nach einem Deploy), einmal neu laden.
    APP_V setzt tools/bump.py zusammen mit data-v und ?v= in index.html. */
-var APP_V="202612051500";
+var APP_V="202612051509";
 var HTML_V=document.documentElement.getAttribute("data-v");
 if(HTML_V&&HTML_V!==APP_V){try{var rk="soullink-reload-"+HTML_V+"-"+APP_V;if(!sessionStorage.getItem(rk)){sessionStorage.setItem(rk,"1");location.reload();return}}catch(e){}}
 /* Spieler: Anzahl aus config.js (playerCount, 2 bis 6, Standard 3). Schlüssel p0 … p5, Namen stehen in meta.players. */
@@ -259,12 +259,15 @@ function compactRow(row,id,st){
   if(!xpForce&&row.contains(document.activeElement)&&c!==row.classList.contains("compact"))c=row.classList.contains("compact");
   row.classList.toggle("compact",c);
   var xb=row.querySelector(".xp");xb.hidden=!on||c;xb.setAttribute("aria-expanded",String(!c));
-  row.title=c?"Klicken zum Aufklappen":"";
+  row.title=c?"Klicken zum Aufklappen":on?"Klick auf eine freie Stelle macht die Route wieder schmal":"";
 }
 /* Schmale Zeile öffnen: Klick irgendwo auf die Zeile (Knöpfe wie Team-Stern und Entwickeln wirken direkt) oder Tab in ein Feld; fokussiert das Feld des angeklickten Spielers */
 function openRow(rw,cellEl){var id=rw.getAttribute("data-id");clearTimeout(openT.get(id));ui.open.add(id);
   xpForce=true;updateRow(rw,id,Array.from(listEl.children).indexOf(rw));xpForce=false;
   var f=(cellEl&&cellEl.querySelector(".sp"))||rw.querySelector(".cell .sp");if(f&&document.activeElement!==f)f.focus()}
+function closeRow(rw){var id=rw.getAttribute("data-id");clearTimeout(openT.get(id));ui.open.delete(id);
+  if(rw.contains(document.activeElement))document.activeElement.blur();
+  xpForce=true;updateRow(rw,id,Array.from(listEl.children).indexOf(rw));xpForce=false}
 function fill(inp,val){if(document.activeElement!==inp&&inp.value!==val)inp.value=val}
 function fillSelect(sel){
   if(sel.options.length!==NP+1){sel.textContent="";[["-1","Nicht festgelegt"]].concat(IDX.map(function(i){return[String(i),pname(i)]})).forEach(function(o){sel.appendChild(el("option",{value:o[0],text:o[1]}))})}
@@ -395,7 +398,40 @@ function renderList(){
   $("curBtn").hidden=!cur||ui.view!=="edit";
   var cb=$("compBtn");cb.setAttribute("aria-pressed",String(compactOn()));
   if(cur&&!jumped&&loaded&&routesLoaded){jumped=true;jumpCur(false)}
+  setBiome(cur&&routesLoaded?S.routes.get(cur).name:null);
 }
+/* Gebiets-Hintergrund: Die Landschaft hinter der Seite passt zur aktuellen Route (der nächsten, auf der gefangen wird).
+   biomeOf() rät das Gebiet aus dem Routennamen (Stichwörter), BIOME_FIX korrigiert bekannte Routen je Region.
+   Kein Gebiet ohne aktuelle Route (z. B. alles gespielt) und bei „Deko aus“. */
+var BIOME_FIX={
+  Kanto:{"Route 19":"wasser","Route 20":"wasser","Route 21":"wasser","Seeschauminseln":"schnee","Schatzgestade":"wasser"},
+  Johto:{"Route 40":"wasser","Route 41":"wasser"},
+  Hoenn:{"Route 105":"wasser","Route 106":"wasser","Route 107":"wasser","Route 108":"wasser","Route 109":"wasser","Route 111":"wueste","Route 113":"vulkan",
+    "Route 114":"berg","Route 119":"wald","Route 120":"wald","Route 122":"wasser","Route 124":"wasser","Route 125":"wasser","Route 126":"wasser","Route 127":"wasser",
+    "Route 128":"wasser","Route 129":"wasser","Route 130":"wasser","Route 131":"wasser","Route 132":"wasser","Route 133":"wasser","Route 134":"wasser",
+    "Meteorfälle":"hoehle","Pyroberg":"ruine"},
+  Sinnoh:{"Route 213":"wasser","Route 216":"schnee","Route 217":"schnee","Route 218":"wasser","Route 219":"wasser","Route 220":"wasser","Route 223":"wasser",
+    "Route 226":"wasser","Route 228":"wueste","Route 230":"wasser"},
+  Einall:{"Route 4":"wueste","Route 6":"wald","Route 8":"sumpf","Route 13":"wasser","Route 14":"wasser","Route 15":"berg","Route 17":"wasser","Route 18":"wasser",
+    "Route 22":"berg","Route 23":"berg","Alter Palast":"wueste","Traumbrache":"ruine","Drachenstiege":"ruine","Schrein der Ernte":"gras","Ondula":"wasser","Dausing-Hof":"gras"},
+  Alola:{"Mount Lanakila":"schnee"}};
+var BIOME_RX=[["vulkan",/vulkan|glutberg|lava|schlot|feurig/],["schnee",/schnee|\beis|frost|polar|gletscher|blizz/],
+  ["ruine",/turm|ruine|palast|tempel|schrein|friedhof|gruft|schloss|säule|villa|gedenk|zone null/],
+  ["hoehle",/höhle|grotte|tunnel|mine\b|stollen|senke|schacht|siegesstraße|brunnen|berg\b/],["sumpf",/sumpf|moor|marsch|morast/],
+  ["wueste",/wüste|düne|resort|canyon|ödland/],["gras",/blumen|wiese|farm|landgut|ranch|safari|park|garten/],["wald",/wald|forst|hain|dschungel/],
+  ["wasser",/see\b|meer|bucht|strand|küste|insel|ozean|fluss|ufer|hafen|brücke|lagune|riff|fälle|quelle|gestade|kap\b/],
+  ["stadt",/city|stadt|dorf|werke|kraftwerk|silph|institut|starter/],["berg",/pass\b|passage|klippe|plateau|steil|hügel|stiege/]];
+function biomeOf(name){
+  var fix=BIOME_FIX[GAME().region]||{},n=String(name||"").replace(/^\+/,"").split("|")[0].trim();
+  if(fix[n])return fix[n];var l=n.toLowerCase();
+  for(var i=0;i<BIOME_RX.length;i++)if(BIOME_RX[i][1].test(l))return BIOME_RX[i][0];
+  return "gras"}
+var biomeEl=$("biome"),bioName=null;
+function setBiome(name){bioName=name;var b=name&&walkOn()?biomeOf(name):"";
+  if((biomeEl.getAttribute("data-b")||"")!==b){
+    if(b)biomeEl.setAttribute("data-b",b);else biomeEl.removeAttribute("data-b");
+    biomeEl.classList.remove("in");if(b){void biomeEl.offsetWidth;biomeEl.classList.add("in")}}
+  biomeEl.hidden=!b}
 /* Aktuelle Route: die erste noch nicht gespielte (offen oder teilweise), ohne das Fossil. Beim ersten Laden springt die Seite
    einmal dorthin, wenn schon etwas gespielt ist und man noch nicht selbst gescrollt hat. */
 var jumped=false;
@@ -869,10 +905,11 @@ listEl.addEventListener("change",function(e){
 });
 listEl.addEventListener("click",function(e){
   var cr=e.target.closest(".row.compact");if(cr&&!e.target.closest("button")){openRow(cr,e.target.closest(".cell"));return}
+  /* aufgeklappte gespielte Route: Klick auf eine freie Stelle (kein Feld, kein Knopf, kein markierter Text) macht sie wieder schmal */
+  var orw=e.target.closest(".row");
+  if(orw&&!orw.querySelector(".xp").hidden&&!e.target.closest("input,select,textarea,button,label,a")&&!String(window.getSelection&&getSelection()||"")){closeRow(orw);return}
   var b=e.target.closest("button[data-act]");if(!b||b.disabled)return;var id=rowsOf(b),r=S.routes.get(id),act=b.getAttribute("data-act");
-  if(act==="xp"){var rw=b.closest(".row");clearTimeout(openT.get(id));ui.open.delete(id);
-    if(rw.contains(document.activeElement))document.activeElement.blur();
-    xpForce=true;updateRow(rw,id,Array.from(listEl.children).indexOf(rw));xpForce=false;return}
+  if(act==="xp"){closeRow(b.closest(".row"));return}
   var st0=status(r),snap=act==="st"||act==="revive"?undoSnap(r):null;
   if(act==="evo"){
     var ec=b.closest(".cell"),ei=+ec.getAttribute("data-p"),inp=ec.querySelector(".sp"),opts=nextEvos(dexOf(cellOf(r,ei).sp));
@@ -1408,7 +1445,7 @@ function walkBtn(){var on=walkOn(),b=$("walkBtn");b.textContent=on?"Deko aus":"D
 $("walkBtn").addEventListener("click",function(){
   var on=!walkOn();try{if(on)localStorage.removeItem(WALK_KEY);else localStorage.setItem(WALK_KEY,"off")}catch(e){}
   if(!on){walkBox.textContent="";ghostBox.textContent=""}else walkSpawn(true);
-  seasonDeco();walkBtn()});
+  seasonDeco();walkBtn();setBiome(bioName)});
 walkBtn();
 walkSchedule(TEST?800:6000);
 

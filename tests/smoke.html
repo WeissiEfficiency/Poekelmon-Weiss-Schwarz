@@ -107,12 +107,16 @@ async function run(){
   ok(!!wk,"ein Team-Pokémon läuft am unteren Rand");
   /* Der erste kann schon vor dem Spitznamen losgelaufen sein, deshalb nur Pokémon und Spieler prüfen. */
   if(wk){wk.click();var wb=wk.querySelector(".wb");ok(!wb.hidden&&/ von /.test(wb.textContent),"Klick zeigt Pokémon und Spieler ("+wb.textContent+")")}
+  var bio=$("#biome"),cr=$("article.row.cur .rn");
+  ok(!bio.hidden&&!!bio.getAttribute("data-b"),"Gebiets-Hintergrund passt zur aktuellen Route ("+(cr?cr.value:"?")+" → "+bio.getAttribute("data-b")+")");
   $("#walkBtn").click();
   ok($$("#walkers .walker").length===0&&localStorage.getItem("soullink-test-walk")==="off","„Wanderer aus“ räumt auf und wird gemerkt");
+  ok(bio.hidden,"„Deko aus“ blendet den Gebiets-Hintergrund aus");
   await sleep(1700);
   ok($$("#walkers .walker").length===0,"ausgeschaltet läuft nichts los");
   $("#walkBtn").click();
   ok(localStorage.getItem("soullink-test-walk")===null&&$("#walkBtn").textContent==="Deko aus","wieder eingeschaltet");
+  ok(!bio.hidden,"Gebiets-Hintergrund ist wieder da");
 
   step="Töne";
   $("#soundBtn").click();ok(localStorage.getItem("soullink-test-sound")==="on"&&$("#soundBtn").textContent==="Töne aus","Töne einschalten wird gemerkt");
@@ -154,7 +158,10 @@ async function run(){
   ok(row("r01").classList.contains("compact"),"„Zuklappen“ macht sie wieder schmal");
   cell("r01",1).click();
   ok(!row("r01").classList.contains("compact")&&D.activeElement===cell("r01",1).querySelector(".sp"),"Klick auf ein Pokémon öffnet die Zeile mit Cursor in dessen Feld");
-  row("r01").querySelector(".xp").click();
+  cell("r01",1).querySelector(".sp").click();
+  ok(!row("r01").classList.contains("compact"),"Klick ins Feld lässt sie offen");
+  row("r01").querySelector(".rinfo").click();
+  ok(row("r01").classList.contains("compact"),"Klick auf eine freie Stelle macht sie wieder schmal");
 
   step="Tod";
   for(var j=1;j<np;j++)await setCell("r02",j,MONS[j],"alive");
