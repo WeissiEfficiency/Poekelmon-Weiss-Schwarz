@@ -16,6 +16,9 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
+html{scrollbar-gutter:stable;accent-color:var(--pink)}
+h1,h2,h3{text-wrap:balance}
+p{text-wrap:pretty}
 body{color:var(--ink);font:600 15px/1.45 var(--body);-webkit-text-size-adjust:100%;
   background:var(--bg);background-attachment:fixed;background-color:var(--paper)}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -308,11 +311,6 @@ td .hg{display:block;font-size:11px;font-weight:600;color:var(--mute);white-spac
   main.cols>*{grid-column:1;min-width:0}
   main.cols>.side{grid-column:2;grid-row:1/span 99;position:sticky;top:0;max-height:100vh;overflow-y:auto;overscroll-behavior:contain;padding:0 10px 26px 6px;margin-right:-10px;scrollbar-width:thin}
   body.gated main.cols{display:block}
-  .side .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .side .kpi b{font-size:30px}
-  .side .players{grid-template-columns:1fr}
-  .side .caps{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
-  .side .team{grid-template-columns:1fr}
 }
 
 /* Pokémon-Suche */
@@ -358,6 +356,23 @@ body.ro #anaGame{pointer-events:auto;opacity:1}
 .ana3 .bar{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 36px}
 .empty2{color:var(--mute);font-weight:700;margin:4px 0}
 
+/* Auswertung: Diagramme (Werte als CSS-Variablen aus js/stats.js) */
+.trendbox{margin-top:14px}
+.trend{display:flex;align-items:stretch;gap:4px;height:170px;overflow-x:auto;padding:8px 2px 0;border-bottom:3px solid var(--ink)}
+.trend .tc{flex:1 0 20px;max-width:56px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:18px}
+.trend .tb{height:var(--h);min-height:3px;background:var(--mute);border:2.5px solid var(--ink);border-bottom:0;border-radius:6px 6px 0 0}
+.trend .tc[data-r=won] .tb{background:var(--live)}.trend .tc[data-r=lost] .tb{background:var(--dead)}
+.trend .td{position:absolute;left:50%;bottom:calc(18px + var(--d) * .82);width:11px;height:11px;border-radius:50%;background:var(--surface);border:3px solid var(--ink);transform:translate(-50%,50%)}
+.trend .tl{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:11px;font-weight:800;color:var(--mute)}
+.trend .tc:hover .tb{filter:brightness(1.15)}
+.rbox{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ring{width:120px;aspect-ratio:1;border-radius:50%;display:grid;place-content:center;text-align:center;border:3px solid var(--ink);position:relative;
+  background:radial-gradient(circle,var(--surface) 0 54%,var(--ink) 54% 57%,transparent 57%),conic-gradient(var(--live) 0 var(--a),var(--dead) 0 var(--b),var(--mute) 0)}
+.ring b{font:700 22px var(--display);line-height:1}.ring small{font-size:11px;color:var(--mute);font-weight:800}
+.rleg{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-weight:800}
+.rleg i{display:inline-block;width:14px;height:14px;border-radius:4px;border:2.5px solid var(--ink);margin-right:8px;vertical-align:-2px;background:var(--mute)}
+.rleg [data-r=won] i{background:var(--live)}.rleg [data-r=lost] i{background:var(--dead)}
+
 /* Backup */
 details.card{padding:0}
 details>summary{cursor:pointer;padding:14px 16px;font:700 20px var(--display);list-style:none}
@@ -395,7 +410,31 @@ body.ro #orderReset,body.ro #walkBtn,body.ro #soundBtn,body.ro #q,body.ro #wkQ,b
 .acc{padding:0 16px 16px;display:flex;flex-direction:column;gap:10px}
 @media (max-width:640px){.topr{align-items:flex-start}.auth{justify-content:flex-start}}
 
-@media (max-width:900px){
+/* Befehlsleiste (js/palette.js): <dialog> im Top-Layer */
+.cmdk{width:min(620px,calc(100vw - 32px));max-height:min(70vh,560px);margin:12vh auto auto;padding:12px;border:3px solid var(--ink);border-radius:var(--r);
+  background:var(--surface);color:var(--ink);box-shadow:var(--sh);display:none;flex-direction:column;gap:8px}
+.cmdk[open]{display:flex}
+.cmdk::backdrop{background:color-mix(in oklab,var(--ink) 45%,transparent)}
+.cmdq{font:inherit;font-size:17px;padding:10px 12px;border:3px solid var(--ink);border-radius:12px;background:var(--surface);color:var(--ink);width:100%;box-sizing:border-box}
+.cmdl{list-style:none;margin:0;padding:0;overflow:auto;min-height:0;flex:1}
+.cmdl li{display:flex;justify-content:space-between;gap:12px;padding:7px 10px;border-radius:9px;cursor:pointer;font-weight:800}
+.cmdl li small{color:var(--mute);font-weight:700;white-space:nowrap}
+.cmdl li[aria-selected=true],.cmdl li[data-k]:hover{background:var(--tint)}
+.cmdl .cmde{color:var(--mute);cursor:default}
+.cmdh{margin:0;font-size:12px;color:var(--mute);font-weight:700}
+#cmdBtn kbd{font:800 11px var(--body);border:2px solid var(--ink);border-radius:5px;padding:0 4px;margin-left:4px;background:var(--paper)}
+@media (prefers-reduced-motion:no-preference){.cmdk[open]{animation:cmd-in .14s ease-out}}
+@keyframes cmd-in{from{transform:translateY(-8px);opacity:0}}
+
+/* Weiche Übergänge (View Transitions, vt() in js/util.js): kurz, damit Klicks nicht warten */
+::view-transition-group(*){animation-duration:.28s;animation-timing-function:cubic-bezier(.2,.8,.2,1);overflow:clip}
+::view-transition-old(*),::view-transition-new(*){height:auto}   /* Seitenverhältnis halten, die Gruppe schneidet beim Wachsen ab */
+::view-transition-old(root),::view-transition-new(root){animation:none}   /* Rest der Seite springt, benannte Teile gleiten */
+
+/* Container Queries: Jeder Bereich richtet sich nach seiner eigenen Breite, nicht nach dem Fenster.
+   So passt er in die schmale Seitenleiste genauso wie in die Hauptspalte oder auf ein kleines Fenster. */
+main section{container-type:inline-size}
+@container (max-width:860px){
   .run{grid-template-columns:minmax(0,1fr)}.run .l{border-right:0;border-bottom:3px solid var(--ink)}
   .wk{grid-template-columns:minmax(0,1fr)}.wk-in{border-right:0;border-bottom:3px solid var(--ink)}
   .wk-r{grid-template-columns:88px minmax(0,1fr)}
@@ -408,14 +447,20 @@ body.ro #orderReset,body.ro #walkBtn,body.ro #soundBtn,body.ro #q,body.ro #wkQ,b
   .cell:last-child{border-bottom:0}
   .foot{grid-template-columns:1fr}
 }
-@media (max-width:480px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:600px){
+  .kpi b{font-size:30px}
+  .caps{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+  .team{grid-template-columns:1fr}
+}
+@container (max-width:440px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:no-preference){.sec-h h2::before{transition:transform .15s,opacity .15s}.btn,.seg button,.chipb{transition:background .15s,transform .1s}.bar .fl{transition:width .3s}}
 
 /* ---------- Gebiets-Hintergrund: Landschaft der aktuellen Route (biomeOf() in app.js), aus bei „Deko aus“ ----------
    Ebene #biome liegt fest hinter allem: Himmel-Farbe (--bs), oben in --paper übergehend, Silhouette (--bm, Maske) unten in --bf.
-   Farben je Gebiet als Tokens, Themes ändern Deckkraft und Filter. Silhouetten sind eigene, einfache Formen (keine Spielgrafik). */
+   Farben je Gebiet als Tokens, color-mix() mischt sie mit der Papierfarbe des Themes (--bio-mix, --bio-fg-mix),
+   so passt dieselbe Landschaft zu Pokédex, Pastell und dem dunklen Lovecraft. Silhouetten sind eigene, einfache Formen (keine Spielgrafik). */
 :root{
-  --bio-op:.6; --bio-fg-op:.5; --bio-filter:none;
+  --bio-mix:55%; --bio-fg-mix:32%;
   --bio-gras:#cdeeb8; --bio-gras-fg:#5fae4a; --bio-wald:#bfe3b4; --bio-wald-fg:#2f7d4a;
   --bio-hoehle:#ddd3c6; --bio-hoehle-fg:#7a6650; --bio-wasser:#c3e4f8; --bio-wasser-fg:#3f8fd0;
   --bio-wueste:#f6e3b4; --bio-wueste-fg:#cf9440; --bio-stadt:#d8dde8; --bio-stadt-fg:#66708a;
@@ -423,17 +468,17 @@ body.ro #orderReset,body.ro #walkBtn,body.ro #soundBtn,body.ro #q,body.ro #wkQ,b
   --bio-sumpf:#d7ddb8; --bio-sumpf-fg:#6c7a3a; --bio-vulkan:#f4d0c2; --bio-vulkan-fg:#a64a35;
   --bio-berg:#dbe1e5; --bio-berg-fg:#6e7d8a;
 }
-#biome{position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,var(--paper),transparent 75%) var(--bs,transparent);
-  opacity:var(--bio-op);filter:var(--bio-filter);transition:background-color .9s}
+#biome{position:fixed;inset:0;z-index:-1;pointer-events:none;transition:background-color .9s;
+  background:linear-gradient(180deg,var(--paper),transparent 75%) color-mix(in oklab,var(--bs) var(--bio-mix),var(--paper))}
 #biome[hidden]{display:none}
-#biome::after,#biome::before{position:absolute;left:0;right:0;background-color:var(--bf);opacity:var(--bio-fg-op);transition:background-color .9s;
+#biome::after,#biome::before{position:absolute;left:0;right:0;background-color:color-mix(in oklab,var(--bf) var(--bio-fg-mix),var(--paper));transition:background-color .9s;
   -webkit-mask-repeat:repeat-x;mask-repeat:repeat-x;-webkit-mask-size:600px 100%;mask-size:600px 100%}
 #biome::after{content:"";bottom:0;height:var(--bh,28vh);-webkit-mask-image:var(--bm);mask-image:var(--bm);-webkit-mask-position:bottom;mask-position:bottom}
 #biome::before{top:0;height:18vh}
 #biome.in::after,#biome.in::before{animation:bio-in 1.1s ease-out}
 @keyframes bio-in{from{transform:translateY(25%);opacity:0}}
 @media (prefers-reduced-motion:reduce){#biome.in::after,#biome.in::before{animation:none}}
-:root[data-theme="lovecraft"]{--bio-op:.3; --bio-fg-op:.55; --bio-filter:saturate(.45) brightness(.45)}
+:root[data-theme="lovecraft"]{--bio-mix:12%; --bio-fg-mix:24%}
 #biome[data-b="gras"]{--bs:var(--bio-gras);--bf:var(--bio-gras-fg);--bh:22vh;--bm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='100' viewBox='0 0 600 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100 L0 74 L2.3 49.8 L8 74.4 L8 74.4 L10.1 56.1 L16 74.8 L16 74.8 L18.7 54.5 L24 75.2 L24 75.2 L27 46.3 L32 75.6 L32 75.6 L34.9 46.3 L40 76 L40 76 L42.2 47.3 L48 76.4 L48 76.4 L51.7 54.1 L56 76.8 L56 76.8 L58.4 49 L64 77.1 L64 77.1 L67.9 58.4 L72 77.4 L72 77.4 L74.8 57.8 L80 77.7 L80 77.7 L82.1 65.3 L88 78 L88 78 L90.6 63.4 L96 78.2 L96 78.2 L98.2 50.8 L104 78.4 L104 78.4 L107.6 54 L112 78.6 L112 78.6 L115.2 51.9 L120 78.8 L120 78.8 L122.7 60.3 L128 78.9 L128 78.9 L130.1 58.7 L136 78.9 L136 78.9 L138.4 50 L144 79 L144 79 L146.9 61.2 L152 79 L152 79 L155.2 54.7 L160 79 L160 79 L162.6 57.1 L168 78.9 L168 78.9 L171.4 63.2 L176 78.8 L176 78.8 L179.1 53.2 L184 78.7 L184 78.7 L187.8 58.1 L192 78.5 L192 78.5 L194.6 61.7 L200 78.3 L200 78.3 L202.2 66 L208 78.1 L208 78.1 L211.5 55.6 L216 77.9 L216 77.9 L219 50.6 L224 77.6 L224 77.6 L227.3 48.3 L232 77.3 L232 77.3 L235.1 61 L240 76.9 L240 76.9 L242.6 62.7 L248 76.6 L248 76.6 L251.2 59.1 L256 76.2 L256 76.2 L258.9 56.7 L264 75.8 L264 75.8 L267.9 61 L272 75.4 L272 75.4 L275.3 54 L280 75 L280 75 L283.4 46.1 L288 74.6 L288 74.6 L292 56.3 L296 74.2 L296 74.2 L298.6 59 L304 73.8 L304 73.8 L307.3 50.7 L312 73.4 L312 73.4 L314.9 43.8 L320 73 L320 73 L322.2 46 L328 72.6 L328 72.6 L331.5 43.6 L336 72.2 L336 72.2 L338.5 44.5 L344 71.8 L344 71.8 L347.7 48.8 L352 71.4 L352 71.4 L354.9 42.9 L360 71.1 L360 71.1 L363.8 51 L368 70.7 L368 70.7 L371.7 55.5 L376 70.4 L376 70.4 L378.8 45.4 L384 70.1 L384 70.1 L387.8 46.6 L392 69.9 L392 69.9 L394.3 57.1 L400 69.7 L400 69.7 L402.5 42.8 L408 69.5 L408 69.5 L411 43.7 L416 69.3 L416 69.3 L418.5 49.9 L424 69.2 L424 69.2 L426.8 39.3 L432 69.1 L432 69.1 L435.1 45.7 L440 69 L440 69 L443.4 56.2 L448 69 L448 69 L451.2 48.3 L456 69 L456 69 L458.1 51.2 L464 69.1 L464 69.1 L467.6 55.2 L472 69.1 L472 69.1 L475.6 54.9 L480 69.2 L480 69.2 L482.8 46.3 L488 69.4 L488 69.4 L491.3 41.3 L496 69.6 L496 69.6 L498.1 40.7 L504 69.8 L504 69.8 L506.3 43.5 L512 70 L512 70 L514.1 46.1 L520 70.3 L520 70.3 L522.3 40.3 L528 70.6 L528 70.6 L530.7 42.4 L536 70.9 L536 70.9 L539.7 41.4 L544 71.2 L544 71.2 L546.3 52.3 L552 71.6 L552 71.6 L554.7 46.1 L560 72 L560 72 L562.2 48.5 L568 72.4 L568 72.4 L572 57.6 L576 72.8 L576 72.8 L579 51.1 L584 73.2 L584 73.2 L586.2 44.7 L592 73.6 L592 73.6 L594.5 49.7 L600 74 L600 100Z'/%3E%3C/svg%3E")}
 #biome[data-b="wald"]{--bs:var(--bio-wald);--bf:var(--bio-wald-fg);--bh:34vh;--bm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='100' viewBox='0 0 600 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100 L0 92 L600 92 L600 100ZM17.8 54.7 L30.3 70.4 L5.3 70.4ZM17.8 65.2 L37.8 80.8 L-2.2 80.8ZM17.8 75.6 L45.3 91.3 L-9.7 91.3ZM15.3 80 L20.3 80 L20.3 93 L15.3 93ZM50.4 38.2 L63.6 60.8 L37.2 60.8ZM50.4 53.3 L71.5 75.9 L29.2 75.9ZM50.4 68.3 L79.4 90.9 L21.3 90.9ZM47.9 80 L52.9 80 L52.9 93 L47.9 93ZM80.4 60.8 L91.2 73.9 L69.5 73.9ZM80.4 69.5 L97.7 82.6 L63.1 82.6ZM80.4 78.3 L104.2 91.4 L56.6 91.4ZM77.9 80 L82.9 80 L82.9 93 L77.9 93ZM121.4 23.2 L134.8 52.1 L108 52.1ZM121.4 42.4 L142.8 71.3 L100 71.3ZM121.4 61.7 L150.8 90.6 L92 90.6ZM118.9 80 L123.9 80 L123.9 93 L118.9 93ZM159.2 45.5 L168.4 65 L150.1 65ZM159.2 58.5 L173.9 78 L144.6 78ZM159.2 71.5 L179.4 91.1 L139.1 91.1ZM156.7 80 L161.7 80 L161.7 93 L156.7 93ZM190.7 38 L202.9 60.7 L178.5 60.7ZM190.7 53.1 L210.2 75.8 L171.2 75.8ZM190.7 68.3 L217.5 90.9 L163.9 90.9ZM188.2 80 L193.2 80 L193.2 93 L188.2 93ZM229.4 52 L239 68.8 L219.9 68.8ZM229.4 63.2 L244.8 80 L214.1 80ZM229.4 74.4 L250.5 91.2 L208.4 91.2ZM226.9 80 L231.9 80 L231.9 93 L226.9 93ZM273.5 23.6 L286.9 52.3 L260.1 52.3ZM273.5 42.8 L294.9 71.5 L252 71.5ZM273.5 61.9 L303 90.6 L244 90.6ZM271 80 L276 80 L276 93 L271 93ZM320.9 28.7 L333.3 55.3 L308.5 55.3ZM320.9 46.4 L340.8 73 L301 73ZM320.9 64.2 L348.3 90.7 L293.5 90.7ZM318.4 80 L323.4 80 L323.4 93 L318.4 93ZM351.8 46 L362.5 65.3 L341.1 65.3ZM351.8 58.9 L368.9 78.2 L334.7 78.2ZM351.8 71.8 L375.3 91.1 L328.3 91.1ZM349.3 80 L354.3 80 L354.3 93 L349.3 93ZM372 49.4 L379.8 67.3 L364.2 67.3ZM372 61.3 L384.5 79.2 L359.5 79.2ZM372 73.3 L389.2 91.1 L354.8 91.1ZM369.5 80 L374.5 80 L374.5 93 L369.5 93ZM402.9 19 L414.6 49.6 L391.2 49.6ZM402.9 39.4 L421.6 70.1 L384.2 70.1ZM402.9 59.9 L428.6 90.5 L377.1 90.5ZM400.4 80 L405.4 80 L405.4 93 L400.4 93ZM442.8 17.5 L455.9 48.8 L429.7 48.8ZM442.8 38.4 L463.8 69.7 L421.8 69.7ZM442.8 59.2 L471.7 90.5 L413.9 90.5ZM440.3 80 L445.3 80 L445.3 93 L440.3 93ZM487 52.1 L496.8 68.8 L477.2 68.8ZM487 63.3 L502.6 80 L471.3 80ZM487 74.4 L508.5 91.2 L465.5 91.2ZM484.5 80 L489.5 80 L489.5 93 L484.5 93ZM512.2 52.8 L521 69.3 L503.4 69.3ZM512.2 63.8 L526.2 80.2 L498.1 80.2ZM512.2 74.8 L531.5 91.2 L492.8 91.2ZM509.7 80 L514.7 80 L514.7 93 L509.7 93ZM551.4 24.2 L564.3 52.7 L538.4 52.7ZM551.4 43.2 L572 71.7 L530.7 71.7ZM551.4 62.2 L579.8 90.6 L522.9 90.6ZM548.9 80 L553.9 80 L553.9 93 L548.9 93ZM589.4 26 L600.8 53.7 L577.9 53.7ZM589.4 44.5 L607.7 72.2 L571 72.2ZM589.4 63 L614.6 90.7 L564.1 90.7ZM586.9 80 L591.9 80 L591.9 93 L586.9 93ZM619 21.1 L630.5 50.9 L607.5 50.9ZM619 40.9 L637.4 70.7 L600.6 70.7ZM619 60.8 L644.3 90.6 L593.7 90.6ZM616.5 80 L621.5 80 L621.5 93 L616.5 93Z'/%3E%3C/svg%3E")}
 #biome[data-b="hoehle"]{--bs:var(--bio-hoehle);--bf:var(--bio-hoehle-fg);--bh:24vh;--bm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='100' viewBox='0 0 600 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100 L0 90 L19.5 61.8 L39 90 L50.5 50 L62 90 L75.7 49.6 L89.3 90 L111.9 65 L134.5 90 L149.1 44 L163.8 90 L182.9 73.5 L202.1 90 L212.8 74.3 L223.6 90 L245.3 49.4 L266.9 90 L278 48.6 L289 90 L311.8 55 L334.5 90 L348.4 59.2 L362.3 90 L373.1 79.5 L384 90 L406.6 55.3 L429.2 90 L445.5 44.5 L461.9 90 L477 46.9 L492 90 L512.6 72 L533.2 90 L545.7 68.9 L558.2 90 L570.6 57.7 L583 90 L591.5 64.1 L600 90 L600 100Z'/%3E%3C/svg%3E")}

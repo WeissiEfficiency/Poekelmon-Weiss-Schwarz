@@ -16,7 +16,8 @@ Dashboard für eine Pokémon-Soul-Link-Challenge in den **Pokémon-Hauptspielen 
 - Beim toten Link: wer den Encounter getötet hat, bei wem das Pokémon im Kampf gefallen ist (Death), Ursache
 - Run-Nummer und Gesamtstand Run, Death, Encounter pro Spieler (zählt automatisch, von Hand änderbar)
 - Level-Caps aller Arenaleiter (bzw. Inselkönige), Top Vier und Champ zum Abhaken
-- Gesamtliste, Friedhof, Auswertung mit Run-Verlauf, Filter nach Spiel, Verpasst pro Spieler und Level-Cap, an dem Runs enden
+- Gesamtliste, Friedhof, Auswertung mit Run-Verlauf und Diagrammen (Orden je Run, Todesursachen, Ergebnisse, wer Runs beendet), Filter nach Spiel, Verpasst pro Spieler und Level-Cap, an dem Runs enden
+- Befehlsleiste mit Strg+K: zu jeder Route oder jedem Bereich springen, einen Tod eintragen, Ansicht und Deko umschalten
 - Backup als Text oder Datei, tägliches automatisches Backup per GitHub Action
 - Google-Anmeldung: Nur freigeschaltete Konten sehen und bearbeiten das Dashboard, alle anderen eine Willkommensseite
 - Design Pokédex für alle; der Admin kann zusätzlich Pastell oder Lovecraft wählen (gemerkt pro Gerät)

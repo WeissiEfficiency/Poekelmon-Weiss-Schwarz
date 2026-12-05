@@ -163,6 +163,18 @@ async function run(){
   row("r01").querySelector(".rinfo").click();
   ok(row("r01").classList.contains("compact"),"Klick auf eine freie Stelle macht sie wieder schmal");
 
+  step="Befehle";
+  D.dispatchEvent(new W.KeyboardEvent("keydown",{key:"k",ctrlKey:true,bubbles:true}));
+  var dk=$("dialog.cmdk");ok(!!dk&&dk.open,"Strg+K öffnet die Befehlsleiste");
+  var cq=dk.querySelector(".cmdq");cq.value="route 2";cq.dispatchEvent(new W.Event("input",{bubbles:true}));
+  ok(/Route: Route 2/.test(txt("dialog.cmdk li[aria-selected=true]")),"Suche „route 2“ findet die Route ("+txt("dialog.cmdk li[aria-selected=true]")+")");
+  cq.dispatchEvent(new W.KeyboardEvent("keydown",{key:"Enter",bubbles:true}));
+  ok(!dk.open&&!!D.activeElement.closest('article.row[data-id="r03"]'),"Enter springt zur Route, Cursor im Feld");
+  D.activeElement.blur();
+  $("#cmdBtn").click();cq.value="bereich friedhof";cq.dispatchEvent(new W.Event("input",{bubbles:true}));
+  ok(/Friedhof/.test(txt("dialog.cmdk li[aria-selected=true]")),"Bereiche sind in der Leiste");
+  cq.dispatchEvent(new W.KeyboardEvent("keydown",{key:"Escape",bubbles:true}));dk.close();
+
   step="Tod";
   for(var j=1;j<np;j++)await setCell("r02",j,MONS[j],"alive");
   await setCell("r02",1,"","dead");
@@ -222,6 +234,9 @@ async function run(){
   ok(await waitFor(function(){return !$("#newRun").hidden}),"Knopf „Run 2 starten“ erscheint nach „Verloren“");
   $("#newRun").click();await sleep(50);$("#newRun").click();
   ok(await waitFor(function(){return /Verloren/.test(txt("#histBody"))}),"Run steht in der Auswertung");
+  ok($$("#anaTrend .tc[data-r=lost]").length===1,"Verlauf zeigt den Run als rote Säule");
+  ok(/Verloren: 1/.test(txt("#anaRes"))&&/0 %/.test(txt("#anaRes .ring")),"Ergebnis-Ring zählt den verlorenen Run");
+  ok(!!$("#anaEnders .bar, #anaEnders .empty2")&&!!$("#anaCause .bar, #anaCause .empty2"),"„Gegen die Wand“ und „Todesursachen“ sind gefüllt");
   ok(await waitFor(function(){return /Verpasst gesamt: 1/.test(txt("#anaTotals"))}),"Auswertung zählt 1× verpasst");
   ok(await waitFor(function(){return $$("article.row").every(function(r){return r.getAttribute("data-st")==="open"})},4000),"Routen sind geleert");
   ok($$("#grave tr").length<=1&&!/Route/.test(txt("#grave")),"Friedhof ist leer");
@@ -264,6 +279,15 @@ async function run(){
   ok(order().indexOf("h-gr")===order().indexOf("h-cap")-1&&$(".dropline").hidden,"Friedhof landet direkt über Level-Caps");
   $("#orderReset").click();
   ok(order().join()===before.join()&&$("#orderReset").hidden,"zurück zur Standard-Reihenfolge");
+
+  step="Beispieldaten";
+  frame.src="../index.html?test=1&demo=1";
+  await new Promise(function(r){frame.onload=r});
+  W=frame.contentWindow;D=frame.contentDocument;
+  ok(!!await waitFor(function(){return $$("#histBody tr").length===3}),"drei frühere Runs in der Auswertung");
+  ok($$("#anaTrend .tc").length===3&&/%/.test(txt(".ring b")),"Diagramme zeigen die Runs");
+  ok(/Pocki/.test(txt("body"))&&/Bröckchen/.test(txt("body")),"laufender Run mit Team und Friedhof");
+  ok(!localStorage.getItem("soullink-demo-data"),"Beispieldaten landen nicht im Speicher des Geräts");
 }
 
 run().catch(function(e){fails++;log("FEHLER "+step+": "+(e&&e.stack||e))}).then(function(){

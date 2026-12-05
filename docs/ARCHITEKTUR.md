@@ -5,7 +5,28 @@
 Einrichtung für eine neue Gruppe: `docs/INSTALLATION.md` und `tools/setup.py` (schreibt `config.js`, erzeugt `firestore.rules`, setzt Admin-UID und Spieleranzahl, leert `backups/`).
 
 
-Statische Seite ohne Build. `index.html` lädt `config.js`, `js/games.js`, `js/pokemon.js`, `js/evo.js`, `js/types.js` und `js/app.js`. Beim Start wählt `app.js` einen Speicher-Adapter:
+Statische Seite ohne Build. `index.html` lädt im `<head>` `config.js` und `js/early.js` (Theme, Content-Security-Policy), am Ende die Daten `js/games.js`, `js/pokemon.js`, `js/evo.js`, `js/types.js` als klassische Skripte und `js/app.js` als ES-Modul (`type="module"`).
+
+**Module** (alle in `js/`, ohne Build direkt vom Browser geladen):
+
+| Modul | Inhalt |
+|---|---|
+| `state.js` | Versionsschutz, Spieleranzahl (`NP`, `P`, `IDX`), Spiele (`GAME()`), Zustand `S`, `TEST`. Keine Importe, wird zuerst ausgewertet |
+| `util.js` | `$`, `el`, `dm`, `prune`, `clone`, `toast`, `reducedMotion`, `vt` (weiche Übergänge) |
+| `app.js` | Kern und Einstieg: Routen-Zeilen, Team, Run, Zähler, Level-Caps, Eingaben, Backup, Anmeldung, Start |
+| `search.js` | Pokémon-Suche, Sprites, Shinys, Entwicklungen, Vorschlagsliste |
+| `store.js` | Speicher-Adapter, `loadFirebase()` (modulares Firebase-SDK) |
+| `fx.js` | Fang-Animation, Feuerwerk |
+| `weak.js` | Schwächen-Karte |
+| `stats.js` | Auswertung mit Diagrammen |
+| `layout.js` | Bereiche klappen und verschieben, Seitenleiste |
+| `eggs.js` | Easter Eggs, Deko, Töne, Meilensteine |
+| `palette.js` | Befehlsleiste (Strg+K) |
+| `demo.js` | Beispieldaten für `?test=1&demo=1`: laufender Run mit Team, Toten, Verpasst und drei früheren Runs. Bei jedem Laden frisch, Änderungen nur im Arbeitsspeicher |
+
+Die Module importieren sich gegenseitig (auch zyklisch, z. B. `app.js` ↔ `eggs.js`). Damit das sicher ist, läuft auf Modulebene nur, was keine Werte anderer Module braucht: Funktionen definieren, Listener anhängen, eigene DOM-Teile anlegen. Grundwerte, die beim Laden gebraucht werden, stehen in `state.js` und `util.js` (beide ohne zyklische Importe). Zuweisungen an Variablen eines anderen Moduls gehen nicht (z. B. `setAllShiny()` statt `allShiny=`).
+
+Beim Start wählt `app.js` einen Speicher-Adapter:
 
 | Modus | Bedingung | Speicher |
 |---|---|---|
@@ -75,7 +96,7 @@ perPlayer: { p0: { run, death, enc, miss? }, ... }   // miss: wie oft nicht gefa
 
 ## Schwächen-Karte
 
-Bereich „Schwächen“ unter den Level-Caps. Reiner Anzeige-Zustand (`wk` in `js/app.js`), nichts wird gespeichert, keine Firestore-Regeln betroffen; funktioniert in allen Modi und auch ohne Schreibrecht.
+Bereich „Schwächen“ unter den Level-Caps. Reiner Anzeige-Zustand (`wk` in `js/weak.js`), nichts wird gespeichert, keine Firestore-Regeln betroffen; funktioniert in allen Modi und auch ohne Schreibrecht.
 - **Daten**: `js/types.js` (aus den PokeAPI-CSV-Dateien erzeugt, nicht von Hand bearbeiten) mit `POKE_TYPES` (zwei Zeichen je Dex-Nummer, `a` = Normal … `r` = Fee, `-` = kein Zweittyp), `POKE_TYPES_PAST` (frühere Typen, z. B. vor der Fee) und `POKE_FORMS` (Regionalformen Alola, Galar, Hisui, Paldea mit eigener Typ-Kombination).
 - **Typentabelle**: `EFF` (Stand ab Gen 6), `chart(gen)` leitet daraus die Tabellen für Gen 1 (15 Typen, alte Ausnahmen) und Gen 2 bis 5 (17 Typen, Stahl widersteht Geist und Unlicht) ab. Maßgeblich ist `gen` des gewählten Spiels.
 - **Eingabe**: Pokémon über dieselbe Vorschlagsliste wie die Routen (`showPk(inp, Einträge)`, `wkSearch()` ergänzt Regionalformen) oder ein bis zwei Typ-Knöpfe.
@@ -125,13 +146,25 @@ Angezeigter Gesamtstand = `tally` (Basis) + Live-Werte des aktuellen Runs:
 
 Manuelles Ändern schreibt `tally = gewünschter Wert − Live-Wert`. „▶ Run N starten“ addiert die Live-Werte in `tally`, legt `history` an und leert Routen und Caps.
 
+## Sicherheit (Content-Security-Policy)
+
+`js/early.js` setzt vor allen anderen Skripten eine CSP als `<meta>`: Skripte nur von der eigenen Seite, `www.gstatic.com` (Firebase) und `apis.google.com` (Google-Anmeldung); Verbindungen nur zu Firebase (`*.googleapis.com`), `raw.githubusercontent.com` (Sprites) und dem Ursprung von `autoBackupUrl`; Frames nur für die Anmeldung (`authDomain`). Inline-Skripte sind damit gesperrt, deshalb steht der Theme-Schnipsel in `early.js`. Styles erlauben `unsafe-inline` (Balkenbreiten als `style`-Attribut). Nicht gesetzt als claude.ai-Artifact (Host enthält „claude“) und bei `file://`. Wer eine neue externe Quelle einbaut, muss sie dort ergänzen, sonst blockiert der Browser sie (Fehler in der Konsole).
+
+## Oberfläche: moderne Browser-Mittel
+
+- **Container Queries**: Jeder Bereich (`main section`) ist ein Container. Raster wie Überblick, Spieler, Team, Run-Kasten und Routenzeilen richten sich nach der Breite ihres Bereichs (`@container`), nicht nach dem Fenster. So passen sie in die Seitenleiste wie in die Hauptspalte, ohne eigene `.side`-Regeln.
+- **Weiche Übergänge**: `vt(fn, els)` in `util.js` nutzt die View Transitions API. Benannte Elemente (aufgeklappte Route und die Zeilen im Blick, beim Verschieben und Klappen die Bereiche unter 2,5 Bildschirmhöhen) gleiten an ihren Platz, der Rest springt. Ohne Unterstützung, bei „Bewegung reduzieren“ und im Testmodus (außer mit `&vt=1`) passiert alles sofort.
+- **color-mix()**: Die Gebietsfarben des Hintergrunds werden mit `--paper` des Themes gemischt.
+- **Befehlsleiste** (`palette.js`): `<dialog>` mit `showModal()` (Top-Layer, Esc, Fokus bleibt drin). Einträge: aktuelle Route, jede Route, „Tod: Route · Spieler“ für jedes lebende Pokémon (klickt den ✕-Knopf der Zelle, also gleiche Logik samt Rückgängig), Bereiche, Suche, Schwächen-Karte, Ansicht, Kompakt, Deko, Töne. Suche über `norm()` wie die Pokémon-Suche, alle Wörter müssen passen.
+- **Diagramme der Auswertung** (`stats.js`): Verlauf (Säule je Run, Höhe = Orden, Farbe = Ergebnis, Punkt = tote Links), „Gegen die Wand gefahren“ (`enders` je Spieler), Todesursachen (`deadLinks[].cause`), Ergebnisse als Ring (`conic-gradient`). Nur HTML und CSS; Werte gehen per `style.setProperty("--h", …)` an die Bausteine.
+
 ## Klicktest
 
-`tests/smoke.html` lädt `index.html?test=1` in einem iframe. Mit `?test=1` setzt `app.js` `TEST`: immer Lokal-Modus mit eigenem Speicherschlüssel `soullink-test-data`, nie Firebase oder Artifact, die echten Daten bleiben unberührt (auch auf GitHub Pages). Die Testseite legt die Standard-Routen an und prüft Fangen (Sprite, Typ), Team, Dupe, Tod, Verpasst, Schwächen-Karte, Level ±, Enter-Navigation, kompakte Routen, Rückgängig, Run-Status-Schalter, breites Layout und „Neuer Run“ samt Auswertung. `tools/test.py` startet einen lokalen Server und einen Browser ohne Fenster (Chrome, Chromium, Edge oder Brave, sonst Umgebungsvariable `CHROME`), öffnet die Testseite mit `?report=1`; die Seite schickt ihr Ergebnis per POST an `/__result`. `.github/workflows/test.yml` führt Syntax-Prüfung und Klicktest bei jedem Push auf `main` mit Änderungen an Seite, Design oder Logik aus.
+`tests/smoke.html` lädt `index.html?test=1` in einem iframe. Mit `?test=1` setzt `app.js` `TEST`: immer Lokal-Modus mit eigenem Speicherschlüssel `soullink-test-data`, nie Firebase oder Artifact, die echten Daten bleiben unberührt (auch auf GitHub Pages). Die Testseite legt die Standard-Routen an und prüft Fangen (Sprite, Typ), Team, Dupe, Tod, Verpasst, Schwächen-Karte, Level ±, Enter-Navigation, kompakte Routen, Befehlsleiste, Beispieldaten, Rückgängig, Run-Status-Schalter, breites Layout und „Neuer Run“ samt Auswertung und Diagrammen. `tools/test.py` startet einen lokalen Server und einen Browser ohne Fenster (Chrome, Chromium, Edge oder Brave, sonst Umgebungsvariable `CHROME`), öffnet die Testseite mit `?report=1`; die Seite schickt ihr Ergebnis per POST an `/__result`. `.github/workflows/test.yml` führt Syntax-Prüfung und Klicktest bei jedem Push auf `main` mit Änderungen an Seite, Design oder Logik aus.
 
 ## Versionen und Browser-Cache
 
-GitHub Pages schickt `Cache-Control: max-age=600`. Damit ein Browser nach einem Deploy keine neue `index.html` mit einer alten `js/app.js` kombiniert, tragen CSS und Skripte in `index.html` `?v=<Version>`, `<html>` trägt `data-v`, und `js/app.js` hat `APP_V`. Weichen `data-v` und `APP_V` ab, lädt `app.js` die Seite einmal neu (Merker in `sessionStorage`). Alle drei Stellen setzt `python tools/bump.py`. Fehlt `data-v` (z. B. als Artifact), passiert nichts.
+GitHub Pages schickt `Cache-Control: max-age=600`. Damit ein Browser nach einem Deploy keine neue `index.html` mit alten Modulen kombiniert, tragen CSS und Skripte in `index.html` `?v=<Version>`, ebenso jede `import`-Zeile der Module (gleiche URL = gleiches Modul, deshalb überall dieselbe Version), `<html>` trägt `data-v`, und `js/state.js` hat `APP_V`. Weichen `data-v` und `APP_V` ab, lädt `state.js` die Seite einmal neu und bricht das Laden der Module ab (Merker in `sessionStorage`). Alle Stellen setzt `python tools/bump.py`. Fehlt `data-v` (z. B. als Artifact), passiert nichts.
 
 ## Schreiben
 

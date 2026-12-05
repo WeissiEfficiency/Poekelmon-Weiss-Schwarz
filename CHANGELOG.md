@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-05 (Modernisierung)
+
+### Hinzugefügt
+- Befehlsleiste: Strg+K (oder Knopf „Befehle“) öffnet eine Suche über Routen, Bereiche und Befehle. „tod route 6“ trägt direkt einen Tod ein (mit Rückgängig), „friedhof“ springt zum Bereich, dazu Kompakt, Deko, Töne und die Ansicht.
+- Auswertung mit Diagrammen: Verlauf aller Runs (Orden je Run, Farbe nach Ergebnis, Punkt für tote Links), „Gegen die Wand gefahren“ je Spieler, Todesursachen und Ergebnisse als Ring.
+- Weiche Übergänge beim Auf- und Zuklappen von Routen, beim Klappen und Verschieben von Bereichen (View Transitions; aus bei „Bewegung reduzieren“).
+- Content-Security-Policy: Die Seite lädt Skripte nur von sich selbst, Firebase und der Google-Anmeldung.
+- Beispieldaten zum Ausprobieren: `?test=1&demo=1` zeigt einen laufenden Run mit Team, Friedhof und drei früheren Runs. Speichert nichts, Neuladen fängt frisch an.
+
+### Geändert
+- `js/app.js` ist in ES-Module aufgeteilt (Kern, Zustand, Helfer, Suche, Speicher, Animationen, Schwächen-Karte, Auswertung, Layout, Easter Eggs, Befehlsleiste), weiterhin ohne Build.
+- Firebase läuft mit dem aktuellen modularen SDK (13.4) statt der alten compat-Fassung.
+- Bereiche richten sich nach ihrer eigenen Breite (Container Queries), nicht nach dem Fenster; die Gebietsfarben werden mit der Papierfarbe des Designs gemischt (color-mix).
+
 ## 2026-12-05
 
 ### Hinzugefügt
