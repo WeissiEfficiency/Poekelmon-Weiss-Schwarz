@@ -1,7 +1,7 @@
 // Speicher-Adapter: Artifact, Firebase (Firestore) und Lokal (localStorage). Gleiche Schnittstelle für alle.
-import {DEMO,TEST} from "./state.js?v=202612051738";
-import {demoData} from "./demo.js?v=202612051738";
-import {clone,dm} from "./util.js?v=202612051738";
+import {DEMO,TEST} from "./state.js?v=202612052014";
+import {demoData} from "./demo.js?v=202612052014";
+import {clone,dm} from "./util.js?v=202612052014";
 export function makeArtifactStore(db){return {
   watchDoc:function(path,cb,err){return db.doc(path).onSnapshot(function(s){cb(s.exists?s.data():null,!!(s.metadata&&s.metadata.fromCache))},err)},
   watchCol:function(path,cb,err){return db.collection(path).onSnapshot(function(q){cb(q.docs.map(function(d){return {id:d.id,data:d.data()}}),!!(q.metadata&&q.metadata.fromCache))},err)},

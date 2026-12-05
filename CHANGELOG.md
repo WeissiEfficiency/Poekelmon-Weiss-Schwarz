@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05 (Designs)
+
+### Hinzugefügt
+- Nacht-Design: Pokédex in dunkel. Schaltet sich automatisch ein, wenn das Gerät im Dunkelmodus ist (für alle); der Admin kann „Nacht“ auch fest wählen.
+- Spielfarben: Kopf und Akzentfarbe im Pokédex-Design richten sich nach dem gewählten Spiel (Schwarz/Weiß schwarz mit blauem Akzent, Rot/Blau rot-blau, Gelb gelb, Karmesin/Purpur rot-lila usw.).
+
 ## 2026-12-05 (Modernisierung)
 
 ### Hinzugefügt

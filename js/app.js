@@ -1,14 +1,14 @@
 // Soul-Link-Dashboard: Kern (Daten, Routen, Team, Run, Eingaben, Anmeldung, Start). Einstieg für index.html.
-import {caps,CFG0,DEF,defMeta,EMPTY_CELLS,GAME,gameId,GAMES,IDX,MARK,NO_DEATHS,NP,NUMC,NUMW,P,S,TEST} from "./state.js?v=202612051738";
-import {$,clone,dm,el,prune,reducedMotion,sleep,toast,vt} from "./util.js?v=202612051738";
-import {closePk,dexOf,evolvedFrom,famOf,isShiny,joinNames,nextEvos,pkFor,pkKeys,shinyKey,showPk,spriteUrl} from "./search.js?v=202612051738";
-import {loadFirebase,makeArtifactStore,makeLocalStore} from "./store.js?v=202612051738";
-import {CATCH_FLY,CATCH_WAIT,catchCheck,fireworks,lastSt} from "./fx.js?v=202612051738";
-import {renderWk,tyList,typesOfName,wk} from "./weak.js?v=202612051738";
-import {renderAna} from "./stats.js?v=202612051738";
-import {badgeFx,checkMilestones,evolveFx,walkOn} from "./eggs.js?v=202612051738";
-import "./layout.js?v=202612051738";
-import "./palette.js?v=202612051738";
+import {caps,CFG0,DEF,defMeta,EMPTY_CELLS,GAME,gameId,GAMES,IDX,MARK,NO_DEATHS,NP,NUMC,NUMW,P,S,TEST} from "./state.js?v=202612052014";
+import {$,clone,dm,el,prune,reducedMotion,sleep,toast,vt} from "./util.js?v=202612052014";
+import {closePk,dexOf,evolvedFrom,famOf,isShiny,joinNames,nextEvos,pkFor,pkKeys,shinyKey,showPk,spriteUrl} from "./search.js?v=202612052014";
+import {loadFirebase,makeArtifactStore,makeLocalStore} from "./store.js?v=202612052014";
+import {CATCH_FLY,CATCH_WAIT,catchCheck,fireworks,lastSt} from "./fx.js?v=202612052014";
+import {renderWk,tyList,typesOfName,wk} from "./weak.js?v=202612052014";
+import {renderAna} from "./stats.js?v=202612052014";
+import {badgeFx,checkMilestones,evolveFx,walkOn} from "./eggs.js?v=202612052014";
+import "./layout.js?v=202612052014";
+import "./palette.js?v=202612052014";
 export var store=null, mode="local", canWrite=true, loaded=false, routesLoaded=false;
 export var auth=null, authUser=null, isAdmin=false, authKnown=false;   // nur im Firebase-Modus
 export var pend=new Map(), busy=new Set(), inflight=new Map(), metaPend=null, metaBusy=false, metaInflight=null, timers=new Map(), metaTimer=null;
@@ -24,12 +24,12 @@ export var STL={alive:"Lebendig ♡",dead:"Tot (×_×)",miss:"Verpasst",part:"Te
    Pokédex ist das Design für alle. Nur der Admin (bzw. lokal/Artifact) sieht den Umschalter und kann
    Pastell oder Lovecraft wählen; die Wahl liegt pro Gerät in localStorage, nicht in der Datenbank.
    Farben und Formen stehen in css/style.css unter :root[data-theme=…]; hier nur die Sprüche. */
-export var THEMES=["pokedex","pastell","lovecraft"], DEFAULT_THEME="pokedex";
+export var THEMES=["pokedex","nacht","pastell","lovecraft"], DEFAULT_THEME="pokedex";   // "nacht" = Pokédex dunkel (data-dark)
 export var THEME_TXT={
   pokedex:{tag:"{R} · Soul Link · "+NP+" Trainer",run:"Run läuft. Viel Erfolg, Trainer!",won:"Glückwunsch! Ihr habt die Liga bezwungen!",lost:"… alle Pokémon kampfunfähig.",grave:"Noch kein Link gestorben.",caught:"Gefangen!",msDeath:"{N}. Tod. Jeder einzelne war ein Held.",msRun:"Run {N}! Ihr gebt einfach nicht auf.",msClean:"Erster Sieg ohne einen einzigen Tod!"},
   pastell:{tag:"{R}-Run zu "+NUMW+" (◕‿◕)♡",run:"Run läuft (๑•̀ㅂ•́)و✧",won:"Run gewonnen ✧*。٩(ˊᗜˋ*)و✧*。",lost:"(×_×)",grave:"Noch kein Link gestorben. (◕‿◕)",caught:"Gefangen! ♡",msDeath:"{N} Tode (｡•́︿•̀｡) wir vermissen jeden",msRun:"Run {N}! ٩(◕‿◕)۶ weiter so",msClean:"Sieg ohne Tod ✧*。٩(ˊᗜˋ*)و✧*。"},
   lovecraft:{tag:NUMC+" Seelen, ein Bund – und etwas, das unter {R} schläft",run:"Der Run währt fort. Etwas beobachtet euch aus der Tiefe.",won:"Bezwungen … vorerst. Die Sterne stehen noch nicht richtig.",lost:"– verschlungen von namenlosem Grauen.",grave:"Noch ruht kein Link in der Tiefe.",caught:"Gebunden …",msDeath:"{N} Seelen ruhen nun in der Tiefe.",msRun:"Run {N}. Der Kreislauf beginnt von Neuem.",msClean:"Kein Opfer. Die Alten sind … beunruhigt."}};
-export function themeName(){var t=document.documentElement.getAttribute("data-theme");return THEMES.indexOf(t)>-1?t:DEFAULT_THEME}
+export function themeName(){var t=document.documentElement.getAttribute("data-theme");return THEMES.indexOf(t)>-1&&t!=="nacht"?t:DEFAULT_THEME}
 export function tt(k){return THEME_TXT[themeName()][k].replace("{R}",GAME().region)}
 export var STC={alive:"Lebendig",dead:"Tot",miss:"Verpasst",part:"Teilweise",open:"Offen"};
 export function sorted(){return Array.from(S.routes.entries()).sort(function(a,b){return (a[1].order||0)-(b[1].order||0)})}
@@ -658,6 +658,8 @@ $("anaGame").addEventListener("change",function(){ui.anaGame=this.value;renderAn
 export function renderGame(){
   var g=GAME(),ng=S.meta.nextGame&&GAMES.byId[S.meta.nextGame]&&S.meta.nextGame!==gameId()?GAMES.byId[S.meta.nextGame]:null;
   document.title="Soul Link "+g.title;$("gameH").textContent=g.title;$("tagline").textContent=tt("tag");
+  if(document.documentElement.getAttribute("data-game")!==g.id){document.documentElement.setAttribute("data-game",g.id);   // Spielfarben in css/style.css
+    if(!TEST)try{localStorage.setItem("soullink-game",g.id)}catch(e){}}
   $("gameBox").hidden=!(canWrite&&backupAllowed());
   fill(gameSel,ng?ng.id:g.id);
   $("gameNote").textContent=ng?"Gilt ab dem nächsten Run („▶ Run … starten“). Bis dahin läuft "+g.name+".":"Wechsel gilt sofort, solange im Run nichts eingetragen ist, sonst ab dem nächsten Run. Routen und Level-Caps sind ein Vorschlag und lassen sich ändern.";
@@ -823,15 +825,20 @@ export function applyThemeRole(){
   if(mode==="firebase"&&!authKnown)return;   // Anmeldung noch offen: nichts umschalten, sonst flackert es beim Admin
   setTheme(ok?(storedTheme()||DEFAULT_THEME):DEFAULT_THEME,false);
 }
+/* Pokédex folgt dem Dunkelmodus des Geräts, „Nacht“ ist immer dunkel; beides nutzt die Pokédex-Regeln mit data-dark. */
+var themeNow=DEFAULT_THEME,darkMq=window.matchMedia?matchMedia("(prefers-color-scheme: dark)"):null;
 export function setTheme(t,save){
-  if(THEMES.indexOf(t)<0)t=DEFAULT_THEME;
-  document.documentElement.setAttribute("data-theme",t);
+  if(THEMES.indexOf(t)<0)t=DEFAULT_THEME;themeNow=t;
+  var root=document.documentElement;
+  root.setAttribute("data-theme",t==="nacht"?"pokedex":t);
+  root.toggleAttribute("data-dark",t==="nacht"||(t==="pokedex"&&!!darkMq&&darkMq.matches));
   if(save){try{localStorage.setItem("soullink-theme",t)}catch(e){}}
   $("themeSeg").querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-t")===t))});
   renderAll();
 }
 $("themeSeg").addEventListener("click",function(e){var b=e.target.closest("button");if(b&&themeChoiceAllowed())setTheme(b.getAttribute("data-t"),true)});
-setTheme(themeName(),false);
+if(darkMq&&darkMq.addEventListener)darkMq.addEventListener("change",function(){setTheme(themeNow,false)});
+setTheme(document.documentElement.hasAttribute("data-dark")&&storedTheme()==="nacht"?"nacht":themeName(),false);
 
 /* Level im Team speichern (bei „change“, also nach dem Tippen); danach Warnungen neu zeichnen, sobald man das Team verlässt. */
 export function saveLv(id,pi,v){v=isNaN(v)||v<1?0:Math.min(100,v);var part={};part[P[pi]]={lv:v};patchRoute(id,{cells:part});return v}

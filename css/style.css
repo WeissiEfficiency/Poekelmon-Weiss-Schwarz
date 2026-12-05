@@ -544,6 +544,57 @@ main section{container-type:inline-size}
   [data-theme="pokedex"] .brand>div:last-child{padding-top:0}
 }
 
+/* ---------- Spielfarben: Kopf und Akzent im Pokédex-Design je nach gewähltem Spiel (<html data-game>, gesetzt in renderGame()) ----------
+   --gh1/--gh2: Verlauf im Kopf (die beiden Editionen), --ga: Akzent für Knöpfe und Markierungen (weiße Schrift muss lesbar bleiben).
+   Pastell und Lovecraft behalten ihre eigenen Farben. */
+:root{--gh1:#f0402a;--gh2:#cc1f1f;--ga:#e3262a}
+:root[data-game="rb"]{--gh1:#e3262a;--gh2:#2f5fd0;--ga:#c8232a}
+:root[data-game="yellow"]{--gh1:#f5c518;--gh2:#e08a00;--ga:#946500}
+:root[data-game="gsc"]{--gh1:#c9a227;--gh2:#8e99aa;--ga:#86691a}
+:root[data-game="rs"],:root[data-game="oras"]{--gh1:#c8203a;--gh2:#1f4fb5;--ga:#b3203a}
+:root[data-game="emerald"]{--gh1:#22a05a;--gh2:#0f5f36;--ga:#1a7445}
+:root[data-game="frlg"]{--gh1:#e8551e;--gh2:#3f9a3a;--ga:#b8401a}
+:root[data-game="dp"],:root[data-game="bdsp"]{--gh1:#4f78d8;--gh2:#c46f9c;--ga:#3557b0}
+:root[data-game="pt"]{--gh1:#8a8f9e;--gh2:#3c3f4c;--ga:#9a7418}
+:root[data-game="hgss"]{--gh1:#d9a52a;--gh2:#8f9aab;--ga:#946d14}
+:root[data-game="bw"]{--gh1:#15161d;--gh2:#4a4f62;--ga:#2b62c8}
+:root[data-game="b2w2"]{--gh1:#1d2a3a;--gh2:#6a8299;--ga:#2a6f9e}
+:root[data-game="xy"]{--gh1:#2563c9;--gh2:#c8283c;--ga:#2455b0}
+:root[data-game="sm"]{--gh1:#f08a1e;--gh2:#6a3fb8;--ga:#a84f12}
+:root[data-game="usum"]{--gh1:#f07a1e;--gh2:#3a3fa8;--ga:#a84f12}
+:root[data-game="lgpe"]{--gh1:#f5c518;--gh2:#a8662a;--ga:#8f5a1c}
+:root[data-game="swsh"]{--gh1:#0098dc;--gh2:#d4007a;--ga:#0a6aa8}
+:root[data-game="sv"]{--gh1:#d6263a;--gh2:#7b3fb8;--ga:#b3203a}
+:root[data-theme="pokedex"]{--pink:var(--ga);--hdr:linear-gradient(100deg,var(--gh1),var(--gh2))}
+
+/* ---------- Nacht: Pokédex im Dunkeln. Folgt dem Dunkelmodus des Geräts (für alle), der Admin kann es fest wählen.
+   Gesetzt als <html data-theme="pokedex" data-dark>, so gelten alle Pokédex-Regeln, nur die Tokens werden dunkel.
+   --ink ist hier hell (Schrift und Rahmen), Schatten bleiben schwarz. ---------- */
+:root[data-theme="pokedex"][data-dark]{
+  --ink:#e6e8f2; --mute:#a3a9c2; --paper:#11121a; --card:#1c1e2b; --line:#353950;
+  --sky:#2f55a8; --mint:#2f6b3a; --lemon:#6b5a12; --lilac:#4a5068;   /* dunkel getönt: darauf steht helle Schrift */
+  --dead:#e04848; --live:#2f9450;   /* Text auf dunklen Karten und Fläche mit weißer Schrift */
+  --p0:#5b3a28; --p1:#2c3d66; --p2:#2d5032; --p3:#584a1c; --p4:#463263; --p5:#5a2c3c;
+  --surface:#272a3a; --tint:#222536; --deadbg:#3b1e25; --extrabg:#3a3320; --ph:#767c98;
+  --sh:4px 4px 0 #000; --on-strong:#fff;
+  --bg:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 2px,transparent 2px 4px),linear-gradient(180deg,#181a26,#0d0e15);
+  --hdr:linear-gradient(100deg,color-mix(in oklab,var(--gh1) 72%,#000),color-mix(in oklab,var(--gh2) 72%,#000));
+  --bio-mix:14%; --bio-fg-mix:30%;
+  color-scheme:dark;
+}
+[data-theme="pokedex"][data-dark] header.top{border-bottom-color:#000}
+[data-theme="pokedex"][data-dark] .ball{outline-color:#000}
+[data-theme="pokedex"][data-dark] .card,[data-theme="pokedex"][data-dark] .row{box-shadow:inset 0 0 0 3px #2b2e40,inset 0 0 0 5px #0e0f16,4px 4px 0 #000}
+[data-theme="pokedex"][data-dark] .brand h1,[data-theme="pokedex"][data-dark] .brand p{text-shadow:3px 3px 0 #000}
+[data-theme="pokedex"][data-dark] th{background:#0b0c12;color:var(--ink)}
+[data-theme="pokedex"][data-dark] th.pk0,[data-theme="pokedex"][data-dark] th.pk1,[data-theme="pokedex"][data-dark] th.pk2,
+[data-theme="pokedex"][data-dark] th.pk3,[data-theme="pokedex"][data-dark] th.pk4,[data-theme="pokedex"][data-dark] th.pk5{color:var(--ink)}
+[data-theme="pokedex"][data-dark] .capnow{background:#22402a}
+[data-theme="pokedex"][data-dark] .bar .tr{background:#0b0c12}
+[data-theme="pokedex"][data-dark] .tychart td[data-x="0"]{color:#11121a}
+[data-theme="pokedex"][data-dark] .ty.lt{color:#11121a}
+[data-theme="pokedex"][data-dark] .cap .cp{color:#c9cee0}
+
 /* ---------- Lovecraft: Nacht über der Tiefsee, vergilbtes Pergament, alte Druckschrift, ein Auge im Kopf ---------- */
 :root[data-theme="lovecraft"]{
   --ink:#231d14; --mute:#6b5d47; --paper:#0c1513; --card:#ece2c6; --line:#cdbf9b;

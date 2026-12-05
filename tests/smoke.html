@@ -288,6 +288,19 @@ async function run(){
   ok($$("#anaTrend .tc").length===3&&/%/.test(txt(".ring b")),"Diagramme zeigen die Runs");
   ok(/Pocki/.test(txt("body"))&&/Bröckchen/.test(txt("body")),"laufender Run mit Team und Friedhof");
   ok(!localStorage.getItem("soullink-demo-data"),"Beispieldaten landen nicht im Speicher des Geräts");
+
+  step="Designs";
+  var R=D.documentElement,tb=function(t){return $('#themeSeg [data-t="'+t+'"]')},sysDark=W.matchMedia("(prefers-color-scheme: dark)").matches;
+  ok(R.getAttribute("data-game")==="bw","Spielfarben: <html data-game> folgt dem Spiel");
+  ok(!localStorage.getItem("soullink-game"),"Testmodus merkt sich das Spiel nicht");
+  tb("nacht").click();
+  ok(R.getAttribute("data-theme")==="pokedex"&&R.hasAttribute("data-dark")&&tb("nacht").getAttribute("aria-pressed")==="true","Nacht: Pokédex dunkel");
+  ok(W.getComputedStyle(R).colorScheme==="dark","Nacht: Formulare und Leisten dunkel");
+  tb("lovecraft").click();
+  ok(R.getAttribute("data-theme")==="lovecraft"&&!R.hasAttribute("data-dark"),"Lovecraft ohne Nacht-Schalter");
+  tb("pokedex").click();
+  ok(R.hasAttribute("data-dark")===sysDark,"Pokédex folgt dem Dunkelmodus des Geräts");
+  try{localStorage.removeItem("soullink-theme")}catch(e){}
 }
 
 run().catch(function(e){fails++;log("FEHLER "+step+": "+(e&&e.stack||e))}).then(function(){

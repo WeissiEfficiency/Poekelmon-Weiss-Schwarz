@@ -1,7 +1,7 @@
 // Zustand und Grundwerte, die alle Module brauchen (ohne Abhängigkeiten, wird zuerst ausgewertet).
 /* Versionsschutz: passt index.html nicht zu dieser Datei (Browser-Cache nach einem Deploy), einmal neu laden.
    APP_V setzt tools/bump.py zusammen mit data-v und ?v= in index.html und in den import-Zeilen der Module. */
-export var APP_V="202612051738";
+export var APP_V="202612052014";
 export var HTML_V=document.documentElement.getAttribute("data-v");
 if(HTML_V&&HTML_V!==APP_V){var rk="soullink-reload-"+HTML_V+"-"+APP_V,again=false;try{again=!sessionStorage.getItem(rk);if(again)sessionStorage.setItem(rk,"1")}catch(e){}
   if(again){location.reload();throw new Error("Neue Version, Seite lädt neu")}}   // Abbruch: kein weiteres Modul läuft mit gemischten Dateien
