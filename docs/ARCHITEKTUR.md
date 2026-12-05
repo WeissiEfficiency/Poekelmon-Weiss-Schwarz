@@ -34,7 +34,7 @@ nextGame: Spiel-ID für den nächsten Run oder ""
 **`routes/<id>`** (eine pro Route)
 ```
 order, name, nick, extra?, hint?, custom?, team?          // team: Link steht im Team (zählt nur, solange er lebt)
-cells:  { p0: { sp, st: ""|"alive"|"dead"|"miss" }, ... }   // sp = Pokémon, optional
+cells:  { p0: { sp, st: ""|"alive"|"dead"|"miss", lv? }, ... }   // sp = Pokémon, optional; lv = Level 0–100 (0 = keins), nur im Team eingetragen
 killer: Spielerindex 0–5 oder -1                              // Encounter getötet von
 deaths: { p0: bool, ... }                                     // Tod bei
 cause
@@ -69,7 +69,9 @@ perPlayer: { p0: { run, death, enc, miss? }, ... }   // miss: wie oft nicht gefa
 - **Typen**: aus `typesOfName()` (Daten der Schwächen-Karte, richtet sich nach der Generation des Spiels). `teamClashes()` meldet pro Spieler zwei Team-Pokémon mit gleichem Primärtyp (`#teamWarn`), nur als Hinweis.
 - **Dupes**: `earlierCatch()` sucht pro Spieler eine frühere Route (kleinere `order`), in der er ein Pokémon derselben Entwicklungsreihe (`POKE_CHAIN` aus `js/evo.js`) gefangen hat (lebt oder tot). Die Zelle zeigt dann „⚠ Dupe“, gesperrt wird nichts.
 - **Sprites in Zellen**: `cellExtras()` setzt Sprite (`spriteUrl()`, Schwarz/Weiß-Sprites bis #649, sonst Standard-Sprites von PokeAPI) und Typ-/Dupe-Zeile, sobald der Name einem Pokémon entspricht (`dexOf()`, kennt auch Regionalformen).
-- `js/evo.js` ist aus der PokeAPI-Datei `pokemon_species.csv` (`evolution_chain_id`) erzeugt; nicht von Hand ändern.
+- `js/evo.js` ist aus der PokeAPI-Datei `pokemon_species.csv` erzeugt (`POKE_CHAIN` aus `evolution_chain_id`, `POKE_FROM` aus `evolves_from_species_id`); nicht von Hand ändern.
+- **Entwickeln**: `nextEvos()` liefert die nächsten Stufen im aktuellen Spiel (`POKE_FROM`), der Knopf ⇧ in der Zelle trägt sie ein (bei mehreren über die Pokémon-Auswahl). `evolvedFrom()` erkennt eine Entwicklung auch von anderen Geräten und lässt das Bild aufleuchten.
+- **Level im Team**: `cells.pX.lv`, eingetragen in der Team-Leiste. Über dem nächsten Level-Cap (`nextCap()`/`capLv()`) warnt die Leiste. „Neuer Run starten“ setzt `lv` nur dort auf 0, wo eines steht.
 
 ## Schwächen-Karte
 
@@ -84,7 +86,7 @@ Bereich „Schwächen“ unter den Level-Caps. Reiner Anzeige-Zustand (`wk` in `
 
 Drei Designs mit denselben Bausteinen: `pokedex` (Standard für alle), `pastell`, `lovecraft`. Gesetzt als `<html data-theme="…">` (im Markup steht `pokedex`).
 - **Wer wählen darf**: nur der Admin (Firebase-Modus) bzw. jeder im Lokal- und Artifact-Modus (`themeChoiceAllowed()`). Nur dann ist der Umschalter `#themeSeg` sichtbar. Alle anderen bekommen nach der Anmeldeprüfung immer `pokedex` (`applyThemeRole()`, aufgerufen aus `applyRole()`).
-- **Gemerkt** pro Gerät in `localStorage` (`soullink-theme`), nicht in der Datenbank. Genauso die zugeklappten Bereiche (`soullink-folded`, Liste der Überschrift-IDs wie `h-run`) und die Reihenfolge der Bereiche (`soullink-order`, gleiche IDs; fehlt eine ID, kommt der Bereich an seinen Standardplatz). Ebenso Easter Eggs: `soullink-walk` (`off` = keine Wanderer) und `soullink-shinies` (Zähler gesehener Shinys); Shinys werden pro Seitenaufruf und Route/Spieler/Pokémon gewürfelt und nie gespeichert. Im Testmodus `soullink-test-folded` / `soullink-test-order` / `soullink-test-walk` / `soullink-test-shinies`. Verschiebbar sind alle `main > section` mit `.sec-h > h2[id]`; sie bleiben als Block vor „Schreibrechte“. Ein kleines Skript im `<head>` setzt ein gespeichertes `pastell`/`lovecraft` vor dem ersten Zeichnen, damit es beim Admin nicht flackert; bei allen anderen schaltet `applyThemeRole()` nach der Anmeldeprüfung auf Pokédex zurück.
+- **Gemerkt** pro Gerät in `localStorage` (`soullink-theme`), nicht in der Datenbank. Genauso die zugeklappten Bereiche (`soullink-folded`, Liste der Überschrift-IDs wie `h-run`) und die Reihenfolge der Bereiche (`soullink-order`, gleiche IDs; fehlt eine ID, kommt der Bereich an seinen Standardplatz). Ebenso Easter Eggs und Effekte: `soullink-walk` (`off` = keine Deko: Wanderer, Geister im Friedhof, Schnee), `soullink-sound` (`on` = eigene Töne per Web Audio) und `soullink-shinies` (Zähler gesehener Shinys); Shinys werden pro Seitenaufruf und Route/Spieler/Pokémon gewürfelt und nie gespeichert. Im Testmodus `soullink-test-folded` / `soullink-test-order` / `soullink-test-walk` / `soullink-test-shinies` / `soullink-test-sound`. Verschiebbar sind alle `main > section` mit `.sec-h > h2[id]`; sie bleiben als Block vor „Schreibrechte“. Ein kleines Skript im `<head>` setzt ein gespeichertes `pastell`/`lovecraft` vor dem ersten Zeichnen, damit es beim Admin nicht flackert; bei allen anderen schaltet `applyThemeRole()` nach der Anmeldeprüfung auf Pokédex zurück.
 - **Farben, Schriften, Formen**: nur über CSS-Variablen in `:root` (z. B. `--ink`, `--surface`, `--hdr`, `--mark`) und je Theme einen Block `:root[data-theme=…]` am Ende von `css/style.css`. Keine festen Farben in Bausteinen, neue Flächen bekommen eine Variable.
 - **Sprüche**: `THEME_TXT` in `js/app.js` (Untertitel, Run-Zeile, leerer Friedhof), abgerufen mit `tt(key)`; `{R}` wird durch die Region des Spiels ersetzt.
 - Neues Theme: Eintrag in `THEMES` und `THEME_TXT`, Knopf in `#themeSeg`, CSS-Block. Schriften im Google-Fonts-Link in `index.html` (werden nur geladen, wenn sie genutzt werden).

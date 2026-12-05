@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-05
+
+### Hinzugefügt
+- „Wartet auf …“: Bei halb eingetragenen Routen steht, wer noch fehlt.
+- Entwickeln: Knopf ⇧ neben einem lebenden Pokémon trägt die nächste Stufe ein (bei mehreren, z. B. Evoli, zur Auswahl). Das Bild blitzt auf, ein Hinweis erscheint, auch auf den anderen Geräten.
+- Level im Team: Pro Team-Pokémon ein Level; liegt es über dem nächsten Level-Cap, warnt die Team-Leiste. **Neue Firestore-Regeln nötig** (Feld `lv` in den Zellen), siehe `firestore.rules`.
+- Todes-Animation: Stirbt ein Link, kippen die Bilder um, ein Grabstein fällt auf die Route, und die neue Zeile im Friedhof leuchtet auf.
+- Orden-Animation: Beim Abhaken eines Level-Caps dreht sich ein Orden auf den Haken, mit Hinweis („Orden erhalten: … (3/8)“).
+- Töne: eigene, im Browser erzeugte Klänge für Fang, Entwicklung, Orden, Tod, Shiny, Kerze und Meilensteine. Standardmäßig aus, Knopf „Töne an“ unten (pro Gerät).
+- Easter Eggs: Schnee im Dezember und Mützen auf den Wanderern, Geister-Wanderer ab 24. Oktober, Konfetti am Pokémon Day (27. Februar), Geister toter Pokémon im Friedhof, Kerze mit F (oder Doppelklick auf ein Grab), zehnmal den Pokéball im Kopf antippen (wie der Konami-Code, auch am Handy), Meilensteine (jeder 100. Tod, Run 50, 100, …, erster Sieg ohne Tod).
+
+### Geändert
+- Der Knopf „Wanderer aus“ heißt jetzt „Deko aus“ und schaltet auch Schnee und Geister ab.
+
 ## 2026-12-04
 
 ### Hinzugefügt

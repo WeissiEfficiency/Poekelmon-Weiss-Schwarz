@@ -20,7 +20,7 @@ Soul-Link-Dashboard für alle Pokémon-Hauptspiele (Gen 1 bis 9, deutsch, Standa
 - `js/games.js`: Spiele für den Spiele-Schalter (Region, Generation, Dex-Bereich, Standard-Routen, Level-Caps)
 - `js/pokemon.js`: 1025 deutsche Pokémon-Namen (Gen 1 bis 9), Index + 1 = Dex-Nummer
 - `js/types.js`: Typen aller Pokémon und Regionalformen für die Schwächen-Karte, die Team-Leiste und die Routen (aus PokeAPI erzeugt)
-- `js/evo.js`: Entwicklungsreihe jedes Pokémon (`POKE_CHAIN`) für den Dupe-Hinweis (aus PokeAPI erzeugt)
+- `js/evo.js`: Entwicklungsreihe (`POKE_CHAIN`, Dupe-Hinweis) und Vorstufe (`POKE_FROM`, Entwickeln-Knopf) jedes Pokémon (aus PokeAPI erzeugt)
 - `config.js`: Einstellungen dieser Installation (Firebase-Werte, `playerCount`, `adminUid`, `autoBackupUrl`), erzeugt von `tools/setup.py`; Platzhalter `DEIN-PROJEKT` = lokaler Modus
 - `firestore.rules.template`: Quelle der Firestore-Regeln mit Platzhalter `__ADMIN_UID__`. Hier ändern, dann `python tools/setup.py --rules`
 - `firestore.rules`: daraus erzeugt, wird in der Firebase-Konsole eingefügt (nicht automatisch)

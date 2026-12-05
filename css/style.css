@@ -341,7 +341,7 @@ body.ro #gate .btn{pointer-events:auto;opacity:1}
 footer{margin:30px 0 44px;color:var(--mute);font-size:13.5px;font-weight:700}
 body.ro input,body.ro select,body.ro .seg button,body.ro .btn,body.ro .chipb,body.ro .tick,body.ro .stp{pointer-events:none;opacity:.7}
 /* Lesen, Filtern, Suchen und Anmelden bleiben auch ohne Schreibrecht bedienbar */
-body.ro #orderReset,body.ro #walkBtn,body.ro #q,body.ro #wkQ,body.ro #wkClear,body.ro #wkTypes button,body.ro #filter button,body.ro #viewSeg button,body.ro #themeSeg button,body.ro .btn.authbtn,body.ro #copyBtn,body.ro #moreBtn{pointer-events:auto;opacity:1}
+body.ro #orderReset,body.ro #walkBtn,body.ro #soundBtn,body.ro #q,body.ro #wkQ,body.ro #wkClear,body.ro #wkTypes button,body.ro #filter button,body.ro #viewSeg button,body.ro #themeSeg button,body.ro .btn.authbtn,body.ro #copyBtn,body.ro #moreBtn{pointer-events:auto;opacity:1}
 
 /* Anmeldung */
 .topr{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
@@ -527,5 +527,65 @@ body.ro #orderReset,body.ro #walkBtn,body.ro #q,body.ro #wkQ,body.ro #wkClear,bo
 .cfly{position:absolute;left:-20px;top:-20px;width:40px;height:40px;image-rendering:pixelated;object-fit:contain;object-view-box:inset(16%)}
 .cfly.shiny{filter:drop-shadow(0 0 4px var(--lemon)) drop-shadow(0 0 1px var(--lemon))}
 .row.catching .cell .spi{visibility:hidden}
-@media (prefers-reduced-motion:reduce){#walkers,.cfx,.cfxp{display:none}}
-@media print{#walkers,.toast{display:none}}
+/* „Wartet auf …“, Entwickeln-Knopf, Level im Team */
+.wait{margin:0;font-size:12.5px;font-weight:800;color:var(--mute)}
+.wait::before{content:"⏳ "}
+.evo{flex:none;width:30px;height:30px;padding:0;border:2.5px solid var(--ink);border-radius:9px;background:var(--surface);cursor:pointer;font:700 15px var(--display);box-shadow:2px 2px 0 var(--ink)}
+.evo:hover{background:var(--lemon)}
+.tlv{margin-left:auto;display:flex;flex-direction:column;align-items:center;font-size:10px;font-weight:800;color:var(--mute);text-transform:uppercase}
+.tlv input{width:44px;text-align:center;font:700 15px var(--display);padding:2px;min-height:28px}
+.tmp[data-over] .tlv input{border-color:var(--dead);color:var(--dead);box-shadow:0 0 0 2px var(--dead)}
+/* Tod: Grabstein über der Route, neue Zeile im Friedhof, Kerzen */
+.tomb{position:absolute;z-index:5;width:0;height:0;pointer-events:none}
+.tomb span{position:absolute;left:-26px;top:-34px;width:52px;height:62px;display:grid;place-items:center;padding-top:6px;box-sizing:border-box;
+  background:var(--line);color:var(--ink);border:3px solid var(--ink);border-radius:26px 26px 6px 6px;box-shadow:3px 3px 0 var(--ink);font:700 11px var(--display);letter-spacing:.04em}
+.candle{display:inline-block;width:6px;height:13px;margin-left:5px;vertical-align:-1px;background:var(--surface);border:1.5px solid var(--ink);border-radius:2px;position:relative}
+.candle::before{content:"";position:absolute;left:50%;top:-9px;width:6px;height:8px;margin-left:-3px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:var(--lemon);box-shadow:0 0 6px var(--lemon)}
+#grave tr[data-id]{cursor:default}
+/* Orden auf dem Haken */
+.cap{position:relative}
+.bfx{position:absolute;left:12px;top:10px;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 35% 30%,var(--surface),var(--lemon) 45%);border:3px solid var(--ink);color:var(--ink);font:700 18px var(--display);box-shadow:2px 2px 0 var(--ink)}
+/* Meilenstein-Banner */
+.msb{position:fixed;left:50%;top:18%;z-index:70;transform:translateX(-50%);pointer-events:none;max-width:min(92vw,620px);text-align:center;
+  background:var(--surface);color:var(--ink);border:4px solid var(--ink);border-radius:var(--r);box-shadow:6px 6px 0 var(--ink);padding:16px 24px}
+.msb b{font:700 clamp(20px,4vw,30px)/1.2 var(--display)}
+.msb::before,.msb::after{content:"★";position:absolute;top:-16px;font-size:26px;color:var(--lemon);text-shadow:2px 2px 0 var(--ink)}
+.msb::before{left:-12px}.msb::after{right:-12px}
+/* Jahreszeiten: Schnee, Konfetti, Mützen, Geister */
+#snow,#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:30}
+.flake{position:absolute;top:-24px;color:var(--sky);opacity:.8;text-shadow:0 0 1px var(--ink)}
+#confetti i{position:absolute;top:-14px;width:8px;height:12px;border:1.5px solid var(--ink);border-radius:2px}
+.hat{position:absolute;width:18px;height:16px;pointer-events:none}
+.hat::before{content:"";position:absolute;left:2px;top:0;width:16px;height:12px;background:var(--dead);clip-path:polygon(15% 100%,100% 100%,30% 0);border-radius:2px}
+.hat::after{content:"";position:absolute;left:0;bottom:0;width:18px;height:5px;border-radius:3px;background:var(--surface);border:1px solid var(--ink)}
+.walker.ghostly img{opacity:.55;filter:grayscale(.6) drop-shadow(0 0 4px var(--lilac))}
+.ghosts{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+section:has(> .ghosts){position:relative}
+.ghost{position:absolute;bottom:10px;width:64px;height:64px;image-rendering:pixelated;filter:grayscale(1) brightness(1.5);opacity:0}
+@media (prefers-reduced-motion:no-preference){
+  .spi.evolving{animation:evo-flash 1.2s ease-in-out}
+  @keyframes evo-flash{0%,100%{filter:none}15%,45%,75%{filter:brightness(0) invert(1) drop-shadow(0 0 6px var(--lemon))}30%,60%{filter:brightness(0) invert(1)}}
+  .row.dying .cell .spi{animation:die-tip 1.6s ease-in both}
+  @keyframes die-tip{0%{transform:none;filter:none;opacity:1}25%{transform:rotate(-14deg)}55%,75%{transform:rotate(90deg) translateY(6px);filter:grayscale(1);opacity:.7}100%{transform:none;filter:grayscale(1);opacity:.55}}
+  .tomb span{animation:tomb-drop 2.5s cubic-bezier(.3,1.4,.6,1) both}
+  @keyframes tomb-drop{from{transform:translateY(-90px);opacity:0}25%{transform:none;opacity:1}80%{opacity:1;transform:none}to{opacity:0;transform:translateY(8px)}}
+  #grave tr.fresh td{animation:grave-flash 2.4s ease-out both}
+  @keyframes grave-flash{0%,30%{background:var(--lilac)}100%{background:transparent}}
+  .candle::before{animation:flicker 1.1s ease-in-out infinite alternate}
+  @keyframes flicker{to{transform:scale(.85,1.12) translateX(.5px);opacity:.85}}
+  .bfx{animation:badge-in 1.8s ease-out both}
+  @keyframes badge-in{0%{transform:translate(60px,-70px) rotateY(0) scale(.4);opacity:0}20%{opacity:1}45%{transform:rotateY(720deg) scale(1.15)}55%{transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:scale(1.4)}}
+  .msb{animation:ms-pop 4.2s ease-out both}
+  @keyframes ms-pop{0%{transform:translateX(-50%) scale(.3);opacity:0}10%{transform:translateX(-50%) scale(1.08);opacity:1}16%,85%{transform:translateX(-50%) scale(1);opacity:1}100%{transform:translateX(-50%) translateY(-20px);opacity:0}}
+  .flake{animation:snow-fall var(--dur) linear var(--delay) infinite}
+  @keyframes snow-fall{to{transform:translate(var(--drift),calc(100vh + 40px)) rotate(200deg)}}
+  #confetti i{animation:confetti-fall 3.6s cubic-bezier(.3,.6,.6,1) both}
+  @keyframes confetti-fall{from{transform:translate(0,0) rotate(0)}to{transform:translate(var(--drift),calc(100vh + 30px)) rotate(720deg)}}
+  .walker.ghostly .bod{animation:ghost-float 1.6s ease-in-out infinite}
+  @keyframes ghost-float{50%{transform:translateY(-10px)}}
+  .brand .ball.tap{animation:ball-tap .3s ease-out}
+  @keyframes ball-tap{30%{transform:rotate(-18deg) scale(1.08)}70%{transform:rotate(12deg)}}
+}
+@media (prefers-reduced-motion:reduce){#walkers,.cfx,.cfxp,#snow,#confetti,.ghosts,.tomb,.bfx,.msb{display:none}}
+@media print{#walkers,.toast,#snow,#confetti,.ghosts,.msb{display:none}}

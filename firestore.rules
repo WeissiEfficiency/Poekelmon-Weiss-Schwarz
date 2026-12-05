@@ -78,10 +78,13 @@ service cloud.firestore {
     // ---------- routes/<id>: eine Route ----------
     function validCell(c) {
       return c is map
-        && c.keys().hasOnly(['sp', 'nick', 'st'])
+        && c.keys().hasOnly(['sp', 'nick', 'st', 'lv'])
         && str(c.get('sp', ''), 30)
         && str(c.get('nick', ''), 40)
-        && c.get('st', '') in ['', 'alive', 'dead', 'miss'];
+        && c.get('st', '') in ['', 'alive', 'dead', 'miss']
+        && c.get('lv', 0) is int
+        && c.get('lv', 0) >= 0
+        && c.get('lv', 0) <= 100;
     }
     function validCells(c) {
       return players(c)

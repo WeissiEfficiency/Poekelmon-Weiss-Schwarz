@@ -33,7 +33,9 @@ Seite ist fertig und läuft auf GitHub Pages mit Firebase (Firestore, Regeln aus
 | T-022 | Auswertung nach Spiel filtern, „Verpasst“ pro Spieler, „Gestoppt vor“ (Level-Cap, an dem Runs enden) | mittel | erledigt | M2 |
 | T-023 | Easter Eggs Start-Paket: Wanderer (Team läuft am unteren Rand), Shiny-Chance 1/8192, Konami-Code | niedrig | erledigt | M2 |
 | T-025 | Fang-Animation, wenn alle Spieler das Pokémon einer Route eingetragen haben: Pokéball wackelt dreimal, danach fliegen die Pokémon in ihre Bilder | niedrig | erledigt | M2 |
-| T-024 | Weitere Easter Eggs: Geister im Friedhof, wilde Begegnung im Gras, Kerze mit F, Meilensteine (100. Tod, Run 50), Termine (Halloween, Dezember, Pokémon Day), Pokéball zehnmal antippen (auch als Handy-Ersatz für den Konami-Code) | niedrig | Idee | M2 |
+| T-026 | „Wartet auf …“, Entwickeln-Knopf, Level im Team mit Cap-Warnung, Todes- und Orden-Animation, Töne | mittel | erledigt | M2 |
+| T-027 | Neue Firestore-Regeln (Feld `lv`) in der Firebase-Konsole veröffentlichen | hoch | erledigt | M2 |
+| T-024 | Weitere Easter Eggs: Geister im Friedhof, wilde Begegnung im Gras, Kerze mit F, Meilensteine (100. Tod, Run 50), Termine (Halloween, Dezember, Pokémon Day), Pokéball zehnmal antippen (auch als Handy-Ersatz für den Konami-Code) | niedrig | erledigt bis auf „wilde Begegnung im Gras“ | M2 |
 | T-009 | Google-E-Mails der Mitspieler unter „Schreibrechte“ eintragen | hoch | erledigt | M1 |
 
 ## Erledigt

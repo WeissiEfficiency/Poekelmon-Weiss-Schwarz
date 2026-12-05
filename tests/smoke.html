@@ -84,6 +84,21 @@ async function run(){
   ok(await waitFor(function(){return /^1 von 6/.test(txt("#teamNote"))}),"Team zählt 1 von 6");
   ok($$("#team .tm").length===1,"Team-Leiste zeigt den Link");
 
+  step="Level";
+  function lvSaved(){try{return ((JSON.parse(localStorage.getItem("soullink-test-data")||"{}")["routes/r01"]||{}).cells||{}).p0.lv}catch(e){return undefined}}
+  var li=$('#team .tlvi[data-p="0"]');li.focus();li.value="99";li.dispatchEvent(new W.Event("change",{bubbles:true}));li.blur();
+  ok(await waitFor(function(){return /über dem Level-Cap/.test(txt("#teamWarn"))}),"Warnung, wenn ein Team-Pokémon über dem Level-Cap ist");
+  ok(await waitFor(function(){return lvSaved()===99}),"Level gespeichert");
+  li=$('#team .tlvi[data-p="0"]');li.focus();li.value="";li.dispatchEvent(new W.Event("change",{bubbles:true}));li.blur();
+  ok(await waitFor(function(){return lvSaved()===0&&!/über dem Level-Cap/.test(txt("#teamWarn"))}),"Level leeren nimmt die Warnung weg");
+
+  step="Entwickeln";
+  var eb=cell("r01",0).querySelector(".evo");
+  ok(eb&&!eb.hidden,"Knopf „Entwickeln“ bei "+MONS[0]);
+  if(eb)eb.click();
+  ok(await waitFor(function(){return cell("r01",0).querySelector(".sp").value==="Zwottronin"}),"Entwickeln trägt die nächste Stufe ein");
+  ok(/entwickelt/.test(txt(".toast")),"Hinweis zur Entwicklung");
+
   step="Wanderer";
   var wk=await waitFor(function(){return $("#walkers .walker")},6000);
   ok(!!wk,"ein Team-Pokémon läuft am unteren Rand");
@@ -94,7 +109,16 @@ async function run(){
   await sleep(1700);
   ok($$("#walkers .walker").length===0,"ausgeschaltet läuft nichts los");
   $("#walkBtn").click();
-  ok(localStorage.getItem("soullink-test-walk")===null&&$("#walkBtn").textContent==="Wanderer aus","wieder eingeschaltet");
+  ok(localStorage.getItem("soullink-test-walk")===null&&$("#walkBtn").textContent==="Deko aus","wieder eingeschaltet");
+
+  step="Töne";
+  $("#soundBtn").click();ok(localStorage.getItem("soullink-test-sound")==="on"&&$("#soundBtn").textContent==="Töne aus","Töne einschalten wird gemerkt");
+  $("#soundBtn").click();ok(localStorage.getItem("soullink-test-sound")==="off","Töne wieder aus");
+
+  step="Pokéball";
+  for(var tp=0;tp<10;tp++)$(".brand .ball").click();
+  ok(D.documentElement.classList.contains("konami"),"zehnmal Pokéball antippen wirkt wie der Konami-Code");
+  D.documentElement.classList.toggle("konami",false);
 
   step="Konami";
   ["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"].forEach(function(k){D.dispatchEvent(new W.KeyboardEvent("keydown",{key:k,bubbles:true}))});
@@ -107,6 +131,7 @@ async function run(){
   ok(!!await waitFor(function(){return cell("r02",0).querySelector(".dupe")}),"Dupe-Hinweis bei gleicher Entwicklungsreihe");
   step="Fangen";
   ok(cell("r02",0).querySelector(".spi").hidden,"Bild erst nach dem Fang (Route noch nicht komplett)");
+  ok(/^Wartet auf /.test(txt('article.row[data-id="r02"] .wait')),"„Wartet auf …“ zeigt, wer noch fehlt ("+txt('article.row[data-id="r02"] .wait')+")");
 
   step="Tod";
   for(var j=1;j<np;j++)await setCell("r02",j,MONS[j],"alive");
@@ -114,6 +139,10 @@ async function run(){
   ok(await waitFor(function(){return row("r02").getAttribute("data-st")==="dead"}),"Route 2 tot");
   ok(await waitFor(function(){return $$('article.row[data-id="r02"] .cell[data-v=alive]').length===0}),"verbundene Pokémon sterben mit");
   ok(await waitFor(function(){return $$("#grave tr").length===1}),"Friedhof zeigt den Link");
+  ok(!!row("r02").querySelector(".tomb"),"Grabstein fällt auf die Route");
+  ok(!!$("#grave tr.fresh"),"neues Grab leuchtet im Friedhof");
+  D.body.dispatchEvent(new W.KeyboardEvent("keydown",{key:"f",bubbles:true}));
+  ok(await waitFor(function(){return $("#grave .candle")}),"F zündet eine Kerze an");
   /* Früher setzte ein Tod automatisch „Encounter getötet von“ und zählte damit auch einen Encounter. */
   await sleep(600);
   var r2={};try{r2=JSON.parse(localStorage.getItem("soullink-test-data")||"{}")["routes/r02"]||{}}catch(e){}
@@ -133,6 +162,17 @@ async function run(){
   var wb=$("#wkTypes button");if(wb)wb.click();
   ok(!!await waitFor(function(){return txt("#wkOut").length>20}),"Schwächen-Karte zeigt Ergebnis");
   if(wb)wb.click();
+
+  step="Orden";
+  $("#caps .tick").click();
+  ok(await waitFor(function(){return $("#caps .bfx")}),"Abhaken lässt einen Orden einrasten");
+  ok(/Orden erhalten/.test(txt(".toast")),"Hinweis zum Orden");
+
+  step="Meilenstein";
+  var di=$('#tally input[data-t="death"][data-p="0"]'),dv=di.value;
+  di.value="100";di.dispatchEvent(new W.Event("change",{bubbles:true}));
+  ok(await waitFor(function(){return $(".msb")}),"100. Tod zeigt einen Meilenstein");
+  di=$('#tally input[data-t="death"][data-p="0"]');di.value=dv;di.dispatchEvent(new W.Event("change",{bubbles:true}));
 
   step="Neuer Run";
   $("#runLost").click();

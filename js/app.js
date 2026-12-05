@@ -3,7 +3,7 @@
 "use strict";
 /* Versionsschutz: passt index.html nicht zu dieser Datei (Browser-Cache nach einem Deploy), einmal neu laden.
    APP_V setzt tools/bump.py zusammen mit data-v und ?v= in index.html. */
-var APP_V="202612042345";
+var APP_V="202612050045";
 var HTML_V=document.documentElement.getAttribute("data-v");
 if(HTML_V&&HTML_V!==APP_V){try{var rk="soullink-reload-"+HTML_V+"-"+APP_V;if(!sessionStorage.getItem(rk)){sessionStorage.setItem(rk,"1");location.reload();return}}catch(e){}}
 /* Spieler: Anzahl aus config.js (playerCount, 2 bis 6, Standard 3). Schlüssel p0 … p5, Namen stehen in meta.players. */
@@ -43,7 +43,7 @@ function dm(t,s){for(var k in s){var v=s[k];if(v&&typeof v==="object"&&!Array.is
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
 function pname(i){var n=(S.meta.players[P[i]]||{}).name;return n&&n.trim()?n.trim():DEF[i]}
-function cellOf(r,i){var c=(r.cells||{})[P[i]]||{};return {sp:c.sp||"",nick:c.nick||"",st:c.st||""}}
+function cellOf(r,i){var c=(r.cells||{})[P[i]]||{};return {sp:c.sp||"",nick:c.nick||"",st:c.st||"",lv:+c.lv||0}}
 function status(r){var s=P.map(function(_,i){return cellOf(r,i).st});
   if(s.indexOf("miss")>-1)return"miss";if(s.indexOf("dead")>-1)return"dead";
   if(s.every(function(x){return x==="alive"}))return"alive";if(s.indexOf("alive")>-1)return"part";return"open"}
@@ -55,9 +55,9 @@ var STL={alive:"Lebendig ♡",dead:"Tot (×_×)",miss:"Verpasst",part:"Teilweise
    Farben und Formen stehen in css/style.css unter :root[data-theme=…]; hier nur die Sprüche. */
 var THEMES=["pokedex","pastell","lovecraft"], DEFAULT_THEME="pokedex";
 var THEME_TXT={
-  pokedex:{tag:"{R} · Soul Link · "+NP+" Trainer",run:"Run läuft. Viel Erfolg, Trainer!",won:"Glückwunsch! Ihr habt die Liga bezwungen!",lost:"… alle Pokémon kampfunfähig.",grave:"Noch kein Link gestorben.",caught:"Gefangen!"},
-  pastell:{tag:"{R}-Run zu "+NUMW+" (◕‿◕)♡",run:"Run läuft (๑•̀ㅂ•́)و✧",won:"Run gewonnen ✧*。٩(ˊᗜˋ*)و✧*。",lost:"(×_×)",grave:"Noch kein Link gestorben. (◕‿◕)",caught:"Gefangen! ♡"},
-  lovecraft:{tag:NUMC+" Seelen, ein Bund – und etwas, das unter {R} schläft",run:"Der Run währt fort. Etwas beobachtet euch aus der Tiefe.",won:"Bezwungen … vorerst. Die Sterne stehen noch nicht richtig.",lost:"– verschlungen von namenlosem Grauen.",grave:"Noch ruht kein Link in der Tiefe.",caught:"Gebunden …"}};
+  pokedex:{tag:"{R} · Soul Link · "+NP+" Trainer",run:"Run läuft. Viel Erfolg, Trainer!",won:"Glückwunsch! Ihr habt die Liga bezwungen!",lost:"… alle Pokémon kampfunfähig.",grave:"Noch kein Link gestorben.",caught:"Gefangen!",msDeath:"{N}. Tod. Jeder einzelne war ein Held.",msRun:"Run {N}! Ihr gebt einfach nicht auf.",msClean:"Erster Sieg ohne einen einzigen Tod!"},
+  pastell:{tag:"{R}-Run zu "+NUMW+" (◕‿◕)♡",run:"Run läuft (๑•̀ㅂ•́)و✧",won:"Run gewonnen ✧*。٩(ˊᗜˋ*)و✧*。",lost:"(×_×)",grave:"Noch kein Link gestorben. (◕‿◕)",caught:"Gefangen! ♡",msDeath:"{N} Tode (｡•́︿•̀｡) wir vermissen jeden",msRun:"Run {N}! ٩(◕‿◕)۶ weiter so",msClean:"Sieg ohne Tod ✧*。٩(ˊᗜˋ*)و✧*。"},
+  lovecraft:{tag:NUMC+" Seelen, ein Bund – und etwas, das unter {R} schläft",run:"Der Run währt fort. Etwas beobachtet euch aus der Tiefe.",won:"Bezwungen … vorerst. Die Sterne stehen noch nicht richtig.",lost:"– verschlungen von namenlosem Grauen.",grave:"Noch ruht kein Link in der Tiefe.",caught:"Gebunden …",msDeath:"{N} Seelen ruhen nun in der Tiefe.",msRun:"Run {N}. Der Kreislauf beginnt von Neuem.",msClean:"Kein Opfer. Die Alten sind … beunruhigt."}};
 function themeName(){var t=document.documentElement.getAttribute("data-theme");return THEMES.indexOf(t)>-1?t:DEFAULT_THEME}
 function tt(k){return THEME_TXT[themeName()][k].replace("{R}",GAME().region)}
 var STC={alive:"Lebendig",dead:"Tot",miss:"Verpasst",part:"Teilweise",open:"Offen"};
@@ -102,6 +102,11 @@ function isShiny(key){
   if(!(key in shinyRoll)){shinyRoll[key]=Math.random()*SHINY_ODDS<1;if(shinyRoll[key])setTimeout(function(){shinySeen(key)},0)}
   return shinyRoll[key]}
 function famOf(d){return EVO&&d?EVO[d-1]:0}
+/* Entwicklungen aus js/evo.js (POKE_FROM = Vorstufe): nächste Stufen im aktuellen Spiel, und ob a eine Vorstufe von b ist. */
+var EVO_FROM=typeof POKE_FROM!=="undefined"?POKE_FROM:null;
+function nextEvos(d){var o=[];if(!EVO_FROM||!d)return o;for(var i=0;i<EVO_FROM.length;i++)if(EVO_FROM[i]===d&&inGame(i))o.push(i+1);return o}
+function evolvedFrom(a,b){if(!EVO_FROM||!a||!b)return false;for(var k=0,x=b;k<3&&x;k++){x=EVO_FROM[x-1];if(x===a)return true}return false}
+function joinNames(a){return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" und "+a[a.length-1]}
 function osa(a,b){var m=a.length,n=b.length;if(!m)return n;if(!n)return m;var d=[];for(var i=0;i<=m;i++){d[i]=[i]}for(var j=1;j<=n;j++)d[0][j]=j;
   for(i=1;i<=m;i++)for(j=1;j<=n;j++){var c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);
     if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[m][n]}
@@ -208,13 +213,15 @@ function buildRow(id){
   info.appendChild(el("input",{type:"text",class:"rn","aria-label":"Routenname","data-f":"name"}));
   info.appendChild(el("input",{type:"text",class:"rnk",placeholder:"Spitzname","aria-label":"Spitzname (gilt für alle)","data-f":"rnick"}));
   info.appendChild(el("p",{class:"hint"}));
+  info.appendChild(el("p",{class:"wait",hidden:""}));
   info.appendChild(el("button",{type:"button",class:"rm","data-act":"rm",text:"Route entfernen"}));
   var cells=el("div",{class:"cells"});
   for(var i=0;i<NP;i++){
     var c=el("div",{class:"cell","data-p":i});
     c.appendChild(el("div",{class:"who"},[el("span",{text:MARK[i]}),el("span",{class:"wn"})]));
     c.appendChild(el("div",{class:"spw"},[el("img",{class:"spi",alt:"",loading:"lazy",hidden:""}),
-      el("input",{type:"text",class:"sp",placeholder:"Pokémon (optional)","aria-label":"Pokémon, optional","data-f":"sp",role:"combobox","aria-autocomplete":"list","aria-controls":"pk","aria-expanded":"false",autocomplete:"off"})]));
+      el("input",{type:"text",class:"sp",placeholder:"Pokémon (optional)","aria-label":"Pokémon, optional","data-f":"sp",role:"combobox","aria-autocomplete":"list","aria-controls":"pk","aria-expanded":"false",autocomplete:"off"}),
+      el("button",{type:"button",class:"evo","data-act":"evo",title:"Entwickeln","aria-label":"Entwickeln",text:"⇧",hidden:""})]));
     c.appendChild(el("div",{class:"tyl"}));
     var seg=el("div",{class:"seg",role:"group","aria-label":"Zustand"});
     [["alive","✓","Lebt"],["dead","✕","Tot"],["miss","∅","Nicht gefangen"]].forEach(function(b){
@@ -243,6 +250,9 @@ function updateRow(row,id,idx){
   row.querySelector(".pill").textContent=STL[st];
   row.querySelector(".tag").hidden=!r.extra;
   var h=row.querySelector(".hint");h.textContent=r.hint||"";h.hidden=!r.hint;
+  /* „Wartet auf …“: bei teilweise eingetragenen Routen, wer noch nichts eingetragen hat */
+  var wt=row.querySelector(".wait"),wn=st==="part"?IDX.filter(function(i){return !cellOf(r,i).st}).map(pname):[];
+  wt.textContent=wn.length?"Wartet auf "+joinNames(wn):"";wt.hidden=!wn.length;
   fill(row.querySelector('[data-f="name"]'),r.name||"");
   fill(row.querySelector('[data-f="rnick"]'),nickOf(r));
   row.querySelector(".rm").hidden=!r.custom;
@@ -284,13 +294,22 @@ function cellExtras(c,r,id,i,d){
   var hit=dx&&d.st!=="miss"?earlierCatch(i,famOf(dx),id):null;
   if(hit)ty.appendChild(el("b",{class:"dupe",text:"⚠ Dupe: Familie schon gefangen ("+(hit.name||"Route")+")"}));
   ty.hidden=!ty.children.length;
+  var eb=c.querySelector(".evo"),nx=d.st==="alive"&&canWrite?nextEvos(dx):[];
+  eb.hidden=!nx.length;if(nx.length){eb.title="Entwickeln zu "+nx.map(function(x){return POKE[x-1]}).join(" / ");eb.setAttribute("aria-label",eb.title)}
+  /* Entwicklung (hier oder auf einem anderen Gerät): kurz aufleuchten lassen */
+  var key=id+"|"+i,old=lastDex.get(key);lastDex.set(key,dx);
+  if(routesLoaded&&pic&&old&&old!==dx&&evolvedFrom(old,dx))evolveFx(c,POKE[old-1],d.sp);
 }
+var lastDex=new Map();
 function teamClashes(ids){var out=[];
   IDX.forEach(function(i){var seen={};ids.forEach(function(id){var r=S.routes.get(id),t0=(typesOfName(cellOf(r,i).sp)||[])[0];if(t0===undefined)return;var t=TYPES[t0];(seen[t]=seen[t]||[]).push(nickOf(r)||r.name||id)});
     Object.keys(seen).forEach(function(t){if(seen[t].length>1)out.push({i:i,type:t,names:seen[t]})})});
   return out}
 function renderTeam(){
+  /* Während jemand ein Level tippt, nicht neu zeichnen (sonst springt der Cursor raus); gespeichert wird bei „change“. */
+  var ae=document.activeElement;if(ae&&ae.tagName==="INPUT"&&$("team").contains(ae))return;
   var ids=teamIds(),box=$("team");box.textContent="";
+  var nc=nextCap(),cap=nc?capLv(nc):0,over=[];
   $("teamNote").textContent=ids.length+" von 6 Links";
   if(!ids.length)box.appendChild(el("p",{class:"empty2",text:"Noch kein Link im Team. Bei einer lebenden Route „☆ Ins Team“ anklicken."}));
   var cl=teamClashes(ids),bad={};cl.forEach(function(c){c.names.forEach(function(n){bad[c.i+"|"+n]=c.type})});
@@ -301,12 +320,17 @@ function renderTeam(){
       line.appendChild(dx?el("img",{class:"spi"+(sh?" shiny":""),alt:"",src:spriteUrl(dx,sh),loading:"lazy"}):el("span",{class:"spi spx",text:MARK[i]}));
       var tx=typesOfName(d.sp)||[];
       line.appendChild(el("div",null,[el("span",{class:"tmn",text:d.sp||pname(i)}),tx.length?tyList(tx,true):el("small",{text:d.sp?"":"Pokémon nicht eingetragen"})]));
+      /* Level je Pokémon; über dem nächsten Level-Cap gibt es eine Warnung */
+      var li=el("input",{type:"text",inputmode:"numeric",class:"tlvi","data-id":id,"data-p":String(i),"aria-label":"Level "+(d.sp||pname(i))});li.value=d.lv?String(d.lv):"";if(!canWrite)li.disabled=true;
+      line.appendChild(el("label",{class:"tlv"},[el("span",{text:"Lv"}),li]));
+      if(cap&&d.lv>cap){line.setAttribute("data-over","1");over.push((d.sp||pname(i))+" von "+pname(i)+" ist Level "+d.lv)}
       if(bad[i+"|"+nm])line.setAttribute("data-clash","1");
       card.appendChild(line)});
     box.appendChild(card)});
   var w=$("teamWarn");w.textContent="";
   cl.forEach(function(c){w.appendChild(el("div",{text:"⚠ "+pname(c.i)+": "+c.names.join(" und ")+" haben beide den Primärtyp "+c.type+"."}))});
-  w.hidden=!cl.length;
+  over.forEach(function(t){w.appendChild(el("div",{text:"⚠ "+t+", über dem Level-Cap "+cap+" ("+nc.name+")."}))});
+  w.hidden=!cl.length&&!over.length;
 }
 function matches(r,st){
   if(ui.filter!=="all"&&st!==ui.filter)return false;
@@ -356,6 +380,7 @@ function renderList(){
 var lastSt=new Map(), catchWait=new Map(), CATCH_FLY=2150, CATCH_WAIT=TEST?300:1000;
 function catchCheck(id,st,row,r){
   var prev=lastSt.get(id),w=catchWait.get(id);lastSt.set(id,st);
+  if(st==="dead"&&routesLoaded&&prev&&prev!=="dead"&&prev!=="miss")deathFx(row);
   if(st!=="alive"){if(w){clearTimeout(w.t);catchWait.delete(id);row.classList.remove("catching")}return}
   var sig=IDX.map(function(i){return cellOf(r,i).sp}).join("|");
   if(w){if(w.sig!==sig){clearTimeout(w.t);w.sig=sig;w.t=setTimeout(fire,CATCH_WAIT)}return}   // es wird noch getippt
@@ -376,6 +401,7 @@ function catchFx(row){
   var fx=el("div",{class:"cfx","aria-hidden":"true"},[el("div",{class:"cthr"},[el("div",{class:"cball"})]),el("b",{class:"ctxt",text:tt("caught")})].concat(stars));
   var lay=el("div",{class:"cfxp","aria-hidden":"true"});
   [fx,lay].forEach(function(x){x.style.left=cx+"px";x.style.top=cy+"px";row.appendChild(x)});
+  beep(SND.catchSeq);
   if(n)row.classList.add("catching");   // echte Bilder verstecken, bis die Pokémon reingeflogen sind
   mons.forEach(function(m,k){
     var spi=row.querySelector('.cell[data-p="'+m.i+'"] .spi'),sr=spi.getBoundingClientRect();
@@ -414,6 +440,8 @@ function allText(){
 }
 
 /* ---------- Überblick, Spieler, Friedhof ---------- */
+/* Friedhof: neue Gräber (seit dem Laden) leuchten kurz auf; Kerzen (F oder Doppelklick auf ein Grab) nur in diesem Aufruf */
+var graveSeen=new Set(), graveFresh=new Map(), graveInit=false, candles=new Map();
 function renderStats(){
   var arr=sorted().map(function(e){return e[1]}),c={alive:0,dead:0,miss:0,part:0,open:0};
   arr.forEach(function(r){c[status(r)]++});
@@ -439,8 +467,14 @@ function renderStats(){
   for(var g=0;g<NP;g++)$("gh"+g).textContent=pname(g);
   var gb=$("grave");gb.textContent="";var deadRows=sorted().filter(function(e){return isLost(status(e[1]))});
   if(!deadRows.length)gb.appendChild(el("tr",null,[el("td",{colspan:String(5+NP),class:"sm2",text:tt("grave")})]));
+  var now=Date.now();
+  if(routesLoaded&&!graveInit){graveInit=true;deadRows.forEach(function(e){graveSeen.add(e[0])})}
   deadRows.forEach(function(e){var r=e[1],st=status(r);
-    var tr=el("tr",null,[el("td",{class:"k",text:r.name||""}),el("td",{class:"k",text:nickOf(r)}),el("td",{text:lossBy(r,st)})]);
+    if(graveInit&&!graveSeen.has(e[0])){graveSeen.add(e[0]);graveFresh.set(e[0],now)}
+    var tr=el("tr",{"data-id":e[0]},[el("td",{class:"k",text:r.name||""}),el("td",{class:"k",text:nickOf(r)}),el("td",{text:lossBy(r,st)})]);
+    var fr=graveFresh.get(e[0]);if(fr&&now-fr<2400){tr.className="fresh";tr.style.animationDelay=-(now-fr)+"ms"}   // läuft bei jedem Neuzeichnen weiter
+    var kz=candles.get(e[0])||0;for(var q=0;q<Math.min(kz,5);q++)tr.firstChild.appendChild(el("span",{class:"candle","aria-hidden":"true"}));
+    if(kz)tr.firstChild.setAttribute("title",kz+" Kerze"+(kz>1?"n":"")+" angezündet");
     for(var i=0;i<NP;i++){var d=cellOf(r,i);tr.appendChild(el("td",{text:d.st==="miss"?"∅":(d.sp||"–")}))}
     tr.appendChild(el("td",{text:deathNames(r)}));tr.appendChild(el("td",{text:lossCause(r,st)}));gb.appendChild(tr)});
 }
@@ -478,6 +512,7 @@ function capLv(c){var o=((S.meta.caps||{}).lv||{})[c.id];return typeof o==="numb
 function beaten(c){return !!(((S.meta.caps||{}).beaten||{})[c.id])}
 function nextCap(){var C=caps();for(var i=0;i<C.length;i++)if(!beaten(C[i]))return C[i];return null}
 function badgeCount(){return caps().filter(function(c){return c.gym&&beaten(c)}).length}
+var capSeen=new Map(), capInit="";   // Orden-Animation nur beim Wechsel auf „besiegt“, nicht beim Laden
 function renderCaps(){
   var box=$("caps"),nx=nextCap(),CAPS=caps();
   if(box.getAttribute("data-g")!==gameId()){box.textContent="";box.setAttribute("data-g",gameId())}
@@ -486,12 +521,15 @@ function renderCaps(){
       el("button",{type:"button",class:"tick","data-id":c.id,"aria-pressed":"false","aria-label":c.name+" besiegt"}),
       el("div",null,[el("span",{class:"cn",text:c.name}),el("span",{class:"cp",text:c.place})]),
       el("label",{class:"lvw"},[el("span",{text:"Lv"}),el("input",{type:"text",inputmode:"numeric","data-id":c.id,"aria-label":"Level-Cap "+c.name})])]))})}
+  var fresh=loaded&&capInit===gameId();
   CAPS.forEach(function(c,i){var card=box.children[i],on=beaten(c);
+    var was=capSeen.get(c.id);capSeen.set(c.id,on);if(fresh&&on&&was===false)badgeFx(card,c);
     card.setAttribute("data-on",on?"1":"0");card.setAttribute("data-next",nx&&nx.id===c.id?"1":"0");
     var t=card.querySelector(".tick");t.setAttribute("aria-pressed",String(on));t.textContent=on?"✓":"";
     fill(card.querySelector("input"),String(capLv(c)))});
   $("capLv").textContent=nx?String(capLv(nx)):"✓";
   $("capWho").textContent=nx?"bis "+nx.name:"alle geschafft";
+  if(loaded)capInit=gameId();
 }
 /* Run-Status: "Verloren" setzt man per Knopf, "Gewonnen" ergibt sich, sobald jede Route gespielt ist
    (jeder hat gefangen oder verpasst, oder der Link ist tot). Das Fossil (extra) zählt nicht mit. */
@@ -692,7 +730,7 @@ function renderAna(){
     var dt=h.endedAt?new Date(h.endedAt).toLocaleDateString("de-DE"):"";
     hb.appendChild(el("tr",null,[el("td",{class:"k"},[document.createTextNode("Run "+h.no),el("small",{class:"hg",text:GAME(h.game||GAMES.def).title})]),el("td",null,[el("span",{class:"chip "+(h.status||"run"),text:res})]),el("td",{text:en}),el("td",{text:h.where||""}),el("td",{text:String(h.badges||0)}),el("td",{text:String(h.links||0)}),el("td",{text:String((h.deadLinks||[]).length)}),el("td",{text:dt})]))});
 }
-function renderAll(){renderGame();renderRun();renderTeam();renderCaps();renderWk();renderTally();renderStats();renderList();if(ui.view==="all")renderAllView();renderAna();renderBk()}
+function renderAll(){renderGame();renderRun();renderTeam();renderCaps();renderWk();renderTally();renderStats();renderList();if(ui.view==="all")renderAllView();renderAna();renderBk();checkMilestones()}
 
 /* ---------- Backup-Erinnerung ---------- */
 var BK_DAYS=7, autoBk=null;   // autoBk: letztes automatisches Backup (GitHub Action, config.js autoBackupUrl)
@@ -738,7 +776,8 @@ function startNewRun(){
   var next={tally:tally,run:{no:(+r.no||0)+1,status:"run",enders:NO_DEATHS(),where:"",cause:""}};
   var ng=S.meta.nextGame;
   if(ng&&GAMES.byId[ng]&&ng!==gameId()){patchMeta(next);switchGame(ng);return}
-  var n=0;S.routes.forEach(function(x,id){patchRoute(id,{nick:"",team:false,cells:EMPTY_CELLS(),killer:-1,cause:"",deaths:NO_DEATHS()},450+n*90);n++});
+  var n=0;S.routes.forEach(function(x,id){var ec=EMPTY_CELLS();IDX.forEach(function(i){if(cellOf(x,i).lv)ec[P[i]].lv=0});
+    patchRoute(id,{nick:"",team:false,cells:ec,killer:-1,cause:"",deaths:NO_DEATHS()},450+n*90);n++});
   var beat={};caps().forEach(function(cp){beat[cp.id]=false});next.caps={beaten:beat};
   patchMeta(next);
   ui.showAll=false;renderAll();
@@ -767,6 +806,12 @@ listEl.addEventListener("change",function(e){
 });
 listEl.addEventListener("click",function(e){
   var b=e.target.closest("button[data-act]");if(!b||b.disabled)return;var id=rowsOf(b),r=S.routes.get(id),act=b.getAttribute("data-act");
+  if(act==="evo"){
+    var ec=b.closest(".cell"),ei=+ec.getAttribute("data-p"),inp=ec.querySelector(".sp"),opts=nextEvos(dexOf(cellOf(r,ei).sp));
+    if(opts.length===1){inp.value=POKE[opts[0]-1];onCellInput(inp)}
+    else if(opts.length){inp.focus();showPk(inp,opts.map(function(x){return {t:POKE[x-1],s:"#"+x+" · Entwicklung"}}))}
+    return;
+  }
   if(act==="st"){
     var ci=+b.closest(".cell").getAttribute("data-p"),v=b.getAttribute("data-v"),cur=cellOf(r,ci).st,cells={},extra={};
     var next=cur===v?"":v;cells[P[ci]]={st:next};
@@ -1213,7 +1258,7 @@ function shinyLabel(key){var k=key.split("|"),r=S.routes.get(k[0])||{},i=+k[1],s
   return sp+" von "+pname(i)+(r.name?" ("+r.name+")":"")}
 function shinySeen(key){
   var n=0;try{n=(parseInt(localStorage.getItem(SHINY_KEY),10)||0)+1;localStorage.setItem(SHINY_KEY,String(n))}catch(e){}
-  toast("✦ Shiny gesichtet! "+shinyLabel(key)+(n>1?" · Shiny Nr. "+n+" auf diesem Gerät":""))}
+  toast("✦ Shiny gesichtet! "+shinyLabel(key)+(n>1?" · Shiny Nr. "+n+" auf diesem Gerät":""));beep(SND.shiny)}
 function reducedMotion(){try{return matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){return false}}
 
 /* Wanderer: Pokémon aus dem Team (ohne Team: aus komplett lebenden Links) laufen ab und zu am unteren Rand durchs
@@ -1235,12 +1280,13 @@ function walkSpawn(now){
   var pool=walkPool();if(!pool.length)return;
   var p=pool[Math.floor(Math.random()*pool.length)],r=S.routes.get(p.id),sh=isShiny(shinyKey(p.id,p.i,p.dx));
   var other=walkBox.querySelector(".walker");   // zweiter läuft dem ersten entgegen, sonst kleben sie aneinander
-  var right=other?!other.classList.contains("r"):Math.random()<0.5,W0=innerWidth,img=el("img",{alt:"",class:sh?"shiny":"",src:walkUrl(p.dx,sh)});
+  var right=other?!other.classList.contains("r"):Math.random()<0.5,W0=innerWidth,img=el("img",{crossorigin:"anonymous",alt:"",class:sh?"shiny":"",src:walkUrl(p.dx,sh)});
   img.onerror=function(){img.onerror=null;img.src=spriteUrl(p.dx,sh)};   // kein animiertes Sprite: Standbild
   var nick=nickOf(r),bub=el("span",{class:"wb",hidden:""});
   bub.textContent=(nick?nick+" – ":"")+(cellOf(r,p.i).sp||"Pokémon")+" von "+pname(p.i)+(r.name?", "+r.name:"");
-  var w=el("div",{class:"walker"+(right?" r":""),"data-p":String(p.i)},[bub,el("span",{class:"bod"},[img])]);
+  var w=el("div",{class:"walker"+(right?" r":"")+(SEASON==="halloween"?" ghostly":""),"data-p":String(p.i)},[bub,el("span",{class:"bod"},[img])]);
   walkBox.appendChild(w);
+  if(SEASON==="dec")addHat(img,w,right);
   var x0=right?-120:W0+20,x1=right?W0+20:-120;
   var anim=w.animate([{transform:"translateX("+x0+"px)"},{transform:"translateX("+x1+"px)"}],{duration:Math.max(8000,(W0+140)/80*1000),easing:"linear"});
   anim.onfinish=function(){w.remove()};
@@ -1248,13 +1294,163 @@ function walkSpawn(now){
   w.addEventListener("click",function(){bub.hidden=false;w.classList.add("stop");anim.pause();clearTimeout(t);
     t=setTimeout(function(){bub.hidden=true;w.classList.remove("stop");if(w.isConnected)anim.play()},3000)});
 }
-function walkBtn(){var on=walkOn(),b=$("walkBtn");b.textContent=on?"Wanderer aus":"Wanderer an";b.setAttribute("aria-pressed",String(!on));b.hidden=reducedMotion()}
+function walkBtn(){var on=walkOn(),b=$("walkBtn");b.textContent=on?"Deko aus":"Deko an";b.setAttribute("aria-pressed",String(!on));b.hidden=reducedMotion()}
 $("walkBtn").addEventListener("click",function(){
   var on=!walkOn();try{if(on)localStorage.removeItem(WALK_KEY);else localStorage.setItem(WALK_KEY,"off")}catch(e){}
-  if(!on)walkBox.textContent="";else walkSpawn(true);
-  walkBtn()});
+  if(!on){walkBox.textContent="";ghostBox.textContent=""}else walkSpawn(true);
+  seasonDeco();walkBtn()});
 walkBtn();
 walkSchedule(TEST?800:6000);
+
+/* Töne: eigene, im Browser erzeugte Klänge (keine Originalsounds) für Fang, Entwicklung, Orden, Tod, Shiny und
+   Meilensteine. Standardmäßig aus, Knopf #soundBtn, gilt pro Gerät. Ein Ton = [Frequenz, Start s, Dauer s, Wellenform]. */
+var SOUND_KEY=TEST?"soullink-test-sound":"soullink-sound", actx=null;
+var SND={
+  catchSeq:[[220,.36,.05],[220,.87,.05],[220,1.37,.05],[1200,1.7,.05],[1600,1.76,.08],[523,1.9,.1],[659,2,.1],[784,2.1,.22]],
+  evolve:[[392,0,.08],[523,.09,.08],[659,.18,.08],[784,.27,.08],[1047,.36,.25]],
+  badge:[[659,0,.1],[784,.1,.1],[988,.2,.1],[1319,.3,.3]],
+  death:[[392,0,.2,"triangle"],[330,.2,.2,"triangle"],[262,.4,.45,"triangle"]],
+  shiny:[[1568,0,.06],[2093,.07,.14]],
+  candle:[[880,0,.05,"sine"],[1320,.06,.2,"sine"]],
+  milestone:[[523,0,.1],[659,.1,.1],[784,.2,.1],[1047,.3,.4]]};
+function soundOn(){try{return localStorage.getItem(SOUND_KEY)==="on"}catch(e){return false}}
+function beep(notes){
+  if(!soundOn()||!notes)return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();
+    var t=actx.currentTime+0.02;
+    notes.forEach(function(n){var o=actx.createOscillator(),g=actx.createGain(),a=t+n[1];
+      o.type=n[3]||"square";o.frequency.value=n[0];
+      g.gain.setValueAtTime(0.0001,a);g.gain.exponentialRampToValueAtTime(0.05,a+0.01);g.gain.exponentialRampToValueAtTime(0.0001,a+n[2]);
+      o.connect(g);g.connect(actx.destination);o.start(a);o.stop(a+n[2]+0.03)});
+  }catch(e){}
+}
+function soundBtn(){var on=soundOn(),b=$("soundBtn");b.textContent=on?"Töne aus":"Töne an";b.setAttribute("aria-pressed",String(on))}
+$("soundBtn").addEventListener("click",function(){var on=!soundOn();try{localStorage.setItem(SOUND_KEY,on?"on":"off")}catch(e){}soundBtn();if(on)beep(SND.badge)});
+document.addEventListener("pointerdown",function(){if(actx&&actx.state==="suspended")actx.resume()},{passive:true});   // Browser erlauben Ton erst nach einer Geste
+soundBtn();
+
+/* Entwicklung: Bild blitzt kurz weiß, Hinweis und Ton. Kommt aus cellExtras(), auch wenn ein anderes Gerät entwickelt. */
+function evolveFx(c,from,to){
+  toast("✦ "+from+" hat sich zu "+to+" entwickelt!");beep(SND.evolve);
+  if(reducedMotion())return;var im=c.querySelector(".spi");im.classList.remove("evolving");void im.offsetWidth;im.classList.add("evolving");
+  setTimeout(function(){im.classList.remove("evolving")},1300);
+}
+/* Tod: Bilder kippen um, ein Grabstein fällt auf die Route, im Friedhof leuchtet die neue Zeile (renderStats). */
+function deathFx(row){
+  beep(SND.death);if(reducedMotion())return;
+  row.querySelectorAll(".tomb").forEach(function(x){x.remove()});
+  row.classList.remove("dying");void row.offsetWidth;row.classList.add("dying");
+  var rr=row.getBoundingClientRect(),cr=row.querySelector(".cells").getBoundingClientRect();
+  var t=el("div",{class:"tomb","aria-hidden":"true"},[el("span",{text:"R.I.P."})]);
+  t.style.left=Math.round(cr.left-rr.left+cr.width/2)+"px";t.style.top=Math.round(cr.top-rr.top+cr.height/2)+"px";
+  row.appendChild(t);
+  setTimeout(function(){row.classList.remove("dying");t.remove()},2600);
+}
+/* Orden: beim Abhaken eines Level-Caps dreht sich ein Orden auf den Haken. */
+function badgeFx(card,c){
+  var gyms=caps().filter(function(x){return x.gym}).length;
+  toast(c.gym?"Orden erhalten: "+c.name+" ("+badgeCount()+"/"+gyms+")":c.name+" besiegt!");beep(SND.badge);
+  if(reducedMotion())return;
+  card.querySelectorAll(".bfx").forEach(function(x){x.remove()});
+  var b=el("span",{class:"bfx","aria-hidden":"true",text:"★"});card.appendChild(b);
+  setTimeout(function(){b.remove()},1900);
+}
+/* Meilensteine: jeder 100. Tod (Summe aller Spieler), Run 50, 100, …, erster gewonnener Run ganz ohne Tod.
+   Nur beim Wechsel nach dem Laden, also für alle Geräte, die gerade offen sind. */
+var msSt=null;
+function checkMilestones(){
+  if(!loaded||!routesLoaded)return;
+  var sum=0;for(var i=0;i<NP;i++)sum+=totalOf(i,"death");
+  var h=Math.floor(sum/100),no=+S.meta.run.no||0,st=runState();
+  if(!msSt){msSt={h:h,no:no,st:st};return}
+  if(h>msSt.h&&h>0)milestone(tt("msDeath").replace("{N}",String(h*100)));
+  if(no>msSt.no&&no%50===0)milestone(tt("msRun").replace("{N}",String(no)));
+  if(st==="won"&&msSt.st!=="won"&&cleanWin())milestone(tt("msClean"));
+  msSt.h=Math.max(msSt.h,h);msSt.no=no;msSt.st=st;
+}
+function cleanWin(){
+  var dead=false;S.routes.forEach(function(r){if(status(r)==="dead")dead=true});
+  return !dead&&!S.history.some(function(x){return x.data.status==="won"&&!(x.data.deadLinks||[]).length})}
+function milestone(text){
+  toast("★ "+text);beep(SND.milestone);if(reducedMotion())return;
+  var b=el("div",{class:"msb","aria-hidden":"true"},[el("b",{text:text})]);document.body.appendChild(b);
+  setTimeout(function(){b.remove()},4200);
+}
+
+/* Jahreszeiten (Datum, zum Testen auch ?season=dec|halloween|pokeday): Dezember Schnee und Mützen auf den Wanderern,
+   ab 24. Oktober Geister-Wanderer und mehr Geister im Friedhof, 27. Februar (Pokémon Day) Konfetti. Aus mit „Deko aus“. */
+var SEASON=(function(){var q=(location.search.match(/[?&]season=(\w+)/)||[])[1];if(q)return q;
+  var d=new Date(),m=d.getMonth()+1,day=d.getDate();return m===12?"dec":m===10&&day>=24?"halloween":m===2&&day===27?"pokeday":""})();
+function seasonDeco(){
+  var on=walkOn()&&!reducedMotion(),sn=$("snow");
+  if(SEASON==="dec"&&on&&!sn){sn=el("div",{id:"snow","aria-hidden":"true"});
+    for(var k=0;k<36;k++){var f=el("span",{class:"flake",text:k%3?"•":"❄"});
+      f.style.left=(Math.random()*100).toFixed(1)+"%";f.style.fontSize=(8+Math.random()*10).toFixed(0)+"px";
+      f.style.setProperty("--dur",(9+Math.random()*9).toFixed(1)+"s");f.style.setProperty("--delay",(-Math.random()*18).toFixed(1)+"s");
+      f.style.setProperty("--drift",(Math.random()*80-40).toFixed(0)+"px");sn.appendChild(f)}
+    document.body.appendChild(sn)}
+  else if(sn&&!on)sn.remove();
+}
+seasonDeco();
+if(SEASON==="pokeday"&&!reducedMotion()){
+  setTimeout(function(){toast("Happy Pokémon Day! ✦");var cf=el("div",{id:"confetti","aria-hidden":"true"});
+    for(var k=0;k<70;k++){var c=el("i");c.style.left=(Math.random()*100).toFixed(1)+"%";c.style.background="var(--p"+(k%6)+")";
+      c.style.animationDelay=(Math.random()*1.2).toFixed(2)+"s";c.style.setProperty("--drift",(Math.random()*120-60).toFixed(0)+"px");cf.appendChild(c)}
+    document.body.appendChild(cf);setTimeout(function(){cf.remove()},5200)},1200)}
+/* Mütze: oberste Pixelreihe des Sprites suchen (Canvas, Sprites kommen mit CORS) und die Mütze dort aufsetzen. */
+function addHat(img,w,flip){
+  var hat=el("span",{class:"hat","aria-hidden":"true"});hat.hidden=true;w.querySelector(".bod").appendChild(hat);
+  img.addEventListener("load",function(){try{
+    var nw=img.naturalWidth,nh=img.naturalHeight,cv=document.createElement("canvas");cv.width=nw;cv.height=nh;
+    var x=cv.getContext("2d");x.drawImage(img,0,0);var d=x.getImageData(0,0,nw,nh).data,top=-1,sx=0,n=0;
+    for(var y=0;y<nh&&top<0;y++)for(var xx=0;xx<nw;xx++)if(d[(y*nw+xx)*4+3]>127){top=y;break}
+    if(top<0)return;
+    for(y=top;y<Math.min(nh,top+4);y++)for(xx=0;xx<nw;xx++)if(d[(y*nw+xx)*4+3]>127){sx+=xx;n++}
+    var sc=img.getBoundingClientRect().height/nh,cx=sx/n;if(flip)cx=nw-cx;
+    hat.style.left=Math.round(cx*sc-9)+"px";hat.style.top=Math.round(top*sc-13)+"px";hat.hidden=false;
+  }catch(e){}},{once:true});
+}
+
+/* Geister im Friedhof: tote Pokémon schweben ab und zu halb durchsichtig nach oben, nur wenn der Bereich zu sehen ist. */
+var ghostSec=$("grave").closest("section"), ghostBox=el("div",{class:"ghosts","aria-hidden":"true"});
+ghostSec.appendChild(ghostBox);
+(function ghostTick(){
+  setTimeout(ghostTick,TEST?1500:SEASON==="halloween"?3500:8000);
+  if(!walkOn()||reducedMotion()||document.hidden||ghostSec.classList.contains("folded")||ghostBox.children.length>=2)return;
+  var rc=ghostSec.getBoundingClientRect();if(rc.bottom<0||rc.top>innerHeight)return;
+  var pool=[];S.routes.forEach(function(r){if(status(r)!=="dead")return;IDX.forEach(function(i){var dx=dexOf(cellOf(r,i).sp);if(dx)pool.push(dx)})});
+  if(!pool.length)return;
+  var g=el("img",{class:"ghost",alt:"",src:spriteUrl(pool[Math.floor(Math.random()*pool.length)])});
+  g.style.left=(8+Math.random()*80).toFixed(1)+"%";ghostBox.appendChild(g);
+  g.animate([{transform:"translate(0,0)",opacity:0},{transform:"translate(-12px,-50px)",opacity:.45,offset:.3},{transform:"translate(12px,-110px)",opacity:.35,offset:.7},{transform:"translate(0,-160px)",opacity:0}],{duration:6500,easing:"ease-in-out"}).onfinish=function(){g.remove()};
+})();
+
+/* Kerzen: F (außerhalb von Eingabefeldern) zündet eine Kerze am letzten Grab an, Doppelklick an einem bestimmten. */
+function lightCandle(id){
+  var r=id&&S.routes.get(id);if(!r){toast("Noch ist niemand gestorben. Zum Glück.");return}
+  candles.set(id,(candles.get(id)||0)+1);renderStats();beep(SND.candle);
+  toast("🕯 Kerze angezündet für "+(nickOf(r)||r.name||"den Link"));
+}
+document.addEventListener("keydown",function(e){
+  var t=e.target;if(e.ctrlKey||e.metaKey||e.altKey||(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName||""))))return;
+  if((e.key||"").toLowerCase()!=="f")return;
+  var rows=$("grave").querySelectorAll("tr[data-id]");lightCandle(rows.length?rows[rows.length-1].getAttribute("data-id"):null);
+});
+$("grave").addEventListener("dblclick",function(e){var tr=e.target.closest("tr[data-id]");if(tr)lightCandle(tr.getAttribute("data-id"))});
+
+/* Pokéball im Kopf zehnmal schnell antippen: wie der Konami-Code (für Handys ohne Tastatur). */
+(function(){var ball=document.querySelector(".brand .ball"),n=0,tt0=0;if(!ball)return;
+  ball.addEventListener("click",function(){var now=Date.now();n=now-tt0<1500?n+1:1;tt0=now;
+    ball.classList.remove("tap");void ball.offsetWidth;ball.classList.add("tap");
+    if(n>=10){n=0;konami()}})})();
+
+/* Level im Team speichern (bei „change“, also nach dem Tippen); danach Warnungen neu zeichnen, sobald man das Team verlässt. */
+$("team").addEventListener("change",function(e){var t=e.target;if(!t.classList.contains("tlvi")||!canWrite)return;
+  var v=parseInt(t.value,10);v=isNaN(v)||v<1?0:Math.min(100,v);var part={};part[P[+t.getAttribute("data-p")]]={lv:v};
+  patchRoute(t.getAttribute("data-id"),{cells:part});setTimeout(renderTeam,0)});
+$("team").addEventListener("focusout",function(){setTimeout(renderTeam,0)});
+$("team").addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.classList.contains("tlvi"))e.target.blur()});
 
 /* Konami-Code (↑↑↓↓←→←→BA): eine Minute lang ist jedes Pokémon shiny, dazu läuft sofort eines los. Nicht in Eingabefeldern. */
 var KONAMI=["arrowup","arrowup","arrowdown","arrowdown","arrowleft","arrowright","arrowleft","arrowright","b","a"], kPos=0, konamiT=null;
